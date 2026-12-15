@@ -1,0 +1,21 @@
+# Nettoyage et traitements Big Data
+pyspark==3.5.2
+
+# Compatibilité avec les imports distutils de Spark 3.5
+setuptools==80.9.0
+
+# Tables et fichiers Parquet
+numpy>=1.26,<2
+pandas>=2.2,<3
+pyarrow>=14,<20
+
+# Géométrie : quartiers et points géographiques
+shapely>=2.0,<3
+
+# Application, graphiques et cartes
+streamlit>=1.40,<2
+plotly>=5.24,<7
+pydeck>=0.9,<1
+
+# Notebooks dans VS Code
+ipykernel>=6.29,<7

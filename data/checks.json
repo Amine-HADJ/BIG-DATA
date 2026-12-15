@@ -1,0 +1,394 @@
+{
+  "checked_at_utc": "2026-12-15T17:53:54.629297+00:00",
+  "checks": {
+    "airbnb": {
+      "record_count": 77149,
+      "duplicate_ids": 0,
+      "invalid_or_missing_coordinates": 0,
+      "columns": [
+        "id",
+        "listing_url",
+        "scrape_id",
+        "last_scraped",
+        "source",
+        "name",
+        "description",
+        "neighborhood_overview",
+        "picture_url",
+        "host_id",
+        "host_url",
+        "host_profile_id",
+        "host_profile_url",
+        "host_name",
+        "host_since",
+        "hosts_time_as_user_years",
+        "hosts_time_as_user_months",
+        "hosts_time_as_host_years",
+        "hosts_time_as_host_months",
+        "host_location",
+        "host_about",
+        "host_response_time",
+        "host_response_rate",
+        "host_acceptance_rate",
+        "host_is_superhost",
+        "host_thumbnail_url",
+        "host_picture_url",
+        "host_neighbourhood",
+        "host_listings_count",
+        "host_total_listings_count",
+        "host_verifications",
+        "host_has_profile_pic",
+        "host_identity_verified",
+        "neighbourhood",
+        "neighbourhood_cleansed",
+        "neighbourhood_group_cleansed",
+        "latitude",
+        "longitude",
+        "property_type",
+        "room_type",
+        "accommodates",
+        "bathrooms",
+        "bathrooms_text",
+        "bedrooms",
+        "beds",
+        "amenities",
+        "price",
+        "price_quote_checkin_date",
+        "price_quote_checkout_date",
+        "price_quote_total_price",
+        "price_quote_price_per_night",
+        "price_quote_raw",
+        "minimum_nights",
+        "maximum_nights",
+        "minimum_minimum_nights",
+        "maximum_minimum_nights",
+        "minimum_maximum_nights",
+        "maximum_maximum_nights",
+        "minimum_nights_avg_ntm",
+        "maximum_nights_avg_ntm",
+        "calendar_updated",
+        "has_availability",
+        "availability_30",
+        "availability_60",
+        "availability_90",
+        "availability_365",
+        "calendar_last_scraped",
+        "number_of_reviews",
+        "number_of_reviews_ltm",
+        "number_of_reviews_l30d",
+        "availability_eoy",
+        "number_of_reviews_ly",
+        "estimated_occupancy_l365d",
+        "estimated_revenue_l365d",
+        "first_review",
+        "last_review",
+        "review_scores_rating",
+        "review_scores_accuracy",
+        "review_scores_cleanliness",
+        "review_scores_checkin",
+        "review_scores_communication",
+        "review_scores_location",
+        "review_scores_value",
+        "license",
+        "instant_bookable",
+        "calculated_host_listings_count",
+        "calculated_host_listings_count_entire_homes",
+        "calculated_host_listings_count_private_rooms",
+        "calculated_host_listings_count_shared_rooms",
+        "reviews_per_month"
+      ],
+      "missing_project_fields": [
+        "square_feet",
+        "surface_m2",
+        "rooms"
+      ],
+      "populated_counts": {
+        "price": 43537,
+        "latitude": 77149,
+        "longitude": 77149,
+        "room_type": 77149,
+        "property_type": 77149,
+        "accommodates": 77149,
+        "bedrooms": 77124,
+        "beds": 74693,
+        "amenities": 77149
+      },
+      "room_types": {
+        "Entire home/apt": 68333,
+        "Private room": 8280,
+        "Shared room": 150,
+        "Hotel room": 386
+      },
+      "last_scraped_dates": {
+        "2026-09-19": 9725,
+        "2026-09-22": 10580,
+        "2026-09-21": 15554,
+        "2026-09-18": 26223,
+        "2026-09-20": 12107,
+        "2026-09-23": 805,
+        "2026-09-17": 2152,
+        "2026-09-24": 3
+      },
+      "limits": [
+        "Observed advertised prices, not realized income.",
+        "Coordinates may be approximate; small-radius boundaries are uncertain.",
+        "Bedrooms are not total rooms; missing surface must not be invented."
+      ]
+    },
+    "commerce": {
+      "record_count": 60845,
+      "duplicate_object_ids": 0,
+      "local_types": {
+        "C": 60439,
+        "D": 38,
+        "K": 368
+      },
+      "vintage": "2023",
+      "limit": "Historical survey, not a live business-opening directory. Activity-code labels are preserved in sources.json."
+    },
+    "transport": {
+      "record_count": 74974,
+      "unique_stop_ids": 35525,
+      "modes": {
+        "Tramway": 562,
+        "RailShuttle": 16,
+        "Bus": 72907,
+        "regionalRail": 152,
+        "Metro": 803,
+        "LocalTrain": 267,
+        "RapidTransit": 253,
+        "CableWay": 10,
+        "Funicular": 4
+      },
+      "scope": "Ile-de-France, not just Paris",
+      "limit": "Rows are stop-line associations; stop IDs may still represent platforms rather than unique stations."
+    },
+    "osm": {
+      "element_count": 63920,
+      "explicitly_tagged_luggage_element_count": 31,
+      "luggage_elements": [
+        {
+          "type": "node",
+          "id": 1656938763,
+          "name": null,
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "node",
+          "id": 4547207760,
+          "name": "Consigne à casques",
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "node",
+          "id": 4755453922,
+          "name": "City Locker",
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "node",
+          "id": 5245308741,
+          "name": "City Locker",
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "node",
+          "id": 5354752335,
+          "name": "Citylocker",
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "node",
+          "id": 7732537186,
+          "name": "City Locker",
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "node",
+          "id": 8121110482,
+          "name": "Stow your Bags",
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "node",
+          "id": 8987108171,
+          "name": "Ouilockers",
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "node",
+          "id": 11513579034,
+          "name": "Bounce",
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "node",
+          "id": 11514135529,
+          "name": "Stow your Bags",
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "node",
+          "id": 11519800987,
+          "name": "LOCK & enjoy! - Luggage storage in Châtelet-Les Halles",
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "node",
+          "id": 11554492069,
+          "name": "City Locker",
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "node",
+          "id": 12979816173,
+          "name": "Stow Your Bags",
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "node",
+          "id": 13031899345,
+          "name": "City-Locker",
+          "amenity": "left_luggage",
+          "luggage_storage": null
+        },
+        {
+          "type": "node",
+          "id": 13468401584,
+          "name": "LOCK & enjoy! - Luggage storage in Notre Dame",
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "node",
+          "id": 13468406546,
+          "name": "LOCK & enjoy! Consignes à Tour Eiffel",
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "node",
+          "id": 13526144605,
+          "name": null,
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "node",
+          "id": 14006813256,
+          "name": null,
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "node",
+          "id": 14019594839,
+          "name": "LOCK & enjoy! Consignes á Bastille",
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "node",
+          "id": 14019598637,
+          "name": "LOCK & enjoy! Consignes à Saint Georges Pigalle",
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "node",
+          "id": 14019677701,
+          "name": "LOCK & enjoy! Consignes à République",
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "node",
+          "id": 14124850036,
+          "name": "Bonjour locker",
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "node",
+          "id": 14270873538,
+          "name": "bounce",
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "node",
+          "id": 14361610423,
+          "name": "Bonjour locker",
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "way",
+          "id": 374193020,
+          "name": null,
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "way",
+          "id": 402687319,
+          "name": null,
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "way",
+          "id": 404090996,
+          "name": null,
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "way",
+          "id": 406627773,
+          "name": null,
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "way",
+          "id": 409799415,
+          "name": null,
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "way",
+          "id": 638289486,
+          "name": null,
+          "amenity": "luggage_locker",
+          "luggage_storage": null
+        },
+        {
+          "type": "way",
+          "id": 1231412255,
+          "name": "Consignes",
+          "amenity": "left_luggage",
+          "luggage_storage": null
+        }
+      ],
+      "limits": [
+        "Not an exhaustive directory or a verified commercial partnership list.",
+        "Nodes/ways for a single place may require deduplication."
+      ]
+    }
+  }
+}

@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Downloaded Datathon source records stay local; keep provenance in Git.
+/data/raw/**/*
+!/data/raw/**/
+!/data/raw/sources.json
