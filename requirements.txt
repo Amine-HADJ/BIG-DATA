@@ -23,5 +23,5 @@ streamlit>=1.40,<2
 ipykernel>=6.29,<7
 notebook>=7,<8
 
-# Outils communs du projet (src/conciergerie), installés en mode éditable
--e .
+# Outils communs du projet : installation standard, sans activation par fichier .pth
+.

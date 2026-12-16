@@ -182,7 +182,15 @@ Si le dépôt contient un manifeste mais pas les fichiers associés, le script s
 
 ### Exécuter les notebooks
 
-Ouvrir les notebooks de `notebooks/` dans l’ordre des numéros avec l’interpréteur `.venv`. Tous démarrent Spark avec le paquet local `conciergerie` (`src/conciergerie`, installé par `requirements.txt`) :
+Ouvrir les notebooks de `notebooks/` dans l’ordre des numéros avec l’interpréteur `.venv`. Tous démarrent Spark avec le paquet local `conciergerie` (`src/conciergerie`, installé par `requirements.txt`). Le paquet est installé en mode standard pour que les imports ne dépendent pas de l’activation d’un fichier `.pth`. Ses chemins de données sont résolus depuis le dépôt source enregistré par pip, indépendamment du dossier de travail.
+
+Après une modification du code dans `src/conciergerie`, réinstaller le paquet depuis la racine du dépôt, puis redémarrer les noyaux des notebooks concernés :
+
+```bash
+python -m pip install --no-deps --no-build-isolation .
+```
+
+Les imports utilisés par les notebooks restent :
 
 - `creer_session_spark()` sélectionne Java 17 ou 21, utilise le Python de l’environnement pour les workers et démarre Spark en `local[*]`, avec 8 Go de mémoire driver et 8 partitions de shuffle ;
 - les chemins (`RAW_DIR`, `PARQUET_DIR`, `CLEAN_DIR`, `GOLD_DIR`, `FIGURES_DIR`) sont calculés depuis la racine du dépôt, quel que soit le dossier d’exécution.
