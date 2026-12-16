@@ -6,6 +6,7 @@ Ordre du calcul : filtrer les logements du profil, noter chaque critère de 0 à
 qui renvoie une colonne à partir de son nom : `F.col` avec Spark, `df.__getitem__` avec pandas.
 Le service confié aux commerces (clés, bagages ou aucun) change les commerces comptés comme partenaires ;
 avec « aucun », le critère partenaires disparaît et son poids est réparti sur les autres critères.
+Page dynamique : le client note l'importance de chaque critère de 0 à 5, `poids_depuis_notes` en déduit les poids.
 """
 
 from pyspark.sql import functions as F
@@ -77,6 +78,41 @@ CLIENTS = {
 }
 
 
+# Page dynamique : réglages de départ de chaque profil, que le client peut ensuite modifier.
+# notes : importance de chaque critère, de 0 (pas important) à NOTE_MAX. filtres : ceux d'app/README.md.
+# revenu_cible : revenu mensuel S visé pour un groupe de 5 logements (environ 5 fois la médiane du profil).
+NOTE_MAX = 5
+DEPART = {
+    "touristique": {
+        "notes": {"transports": 5, "revenu": 2, "commerces": 1, "partenaires": 2, "densite": 1},
+        "filtres": {"chambres_max": 1, "nuits_min_max": 3},
+        "revenu_cible": 6500,
+    },
+    "haut_de_gamme": {
+        "notes": {"transports": 2, "revenu": 5, "commerces": 1, "partenaires": 1, "densite": 2},
+        "filtres": {"note_min": 4.7, "revenu_mois_min": 2500},
+        "revenu_cible": 18000,
+    },
+    "sans_agence": {
+        "notes": {"transports": 2, "revenu": 2, "commerces": 1, "partenaires": 5, "densite": 2},
+        "filtres": {"partenaires_min": PARTENAIRES_MIN},
+        "revenu_cible": 6500,
+    },
+}
+
+
+def poids_depuis_notes(notes):
+    """Poids sur 100 à partir des notes d'importance du client : poids = note / somme des notes × 100."""
+    if set(notes) != set(CRITERES):
+        raise ValueError(f"Critères attendus : {sorted(CRITERES)}")
+    if any(not 0 <= n <= NOTE_MAX for n in notes.values()):
+        raise ValueError(f"Chaque note doit être comprise entre 0 et {NOTE_MAX}")
+    total = sum(notes.values())
+    if total == 0:
+        raise ValueError("Au moins un critère doit avoir une note supérieure à 0")
+    return {c: n * 100 / total for c, n in notes.items()}
+
+
 def verifier_poids(poids):
     """Les poids couvrent les 5 critères et somment à 100."""
     assert set(poids) == set(CRITERES), f"Critères attendus : {sorted(CRITERES)}"
@@ -131,11 +167,16 @@ def noter_spark(logements, client, taux=TAUX_ACCEPTATION, poids=None, service="c
 
 def noter_pandas(logements, client, taux=TAUX_ACCEPTATION, poids=None, service="cles", part_restaurants=PART_RESTAURANTS):
     """Même calcul que noter_spark, sur un DataFrame pandas (application)."""
-    poids, reglages = poids or client["poids"], {"service": service, "part_restaurants": part_restaurants}
+    condition = condition_logements(client, logements.__getitem__, taux, service, part_restaurants)
+    return noter_retenus(logements[condition.fillna(False)], poids or client["poids"], service, part_restaurants)
+
+
+def noter_retenus(retenus, poids, service="cles", part_restaurants=PART_RESTAURANTS):
+    """Notes et score de logements déjà filtrés (page dynamique : les filtres viennent de l'interface)."""
+    reglages = {"service": service, "part_restaurants": part_restaurants}
     verifier_poids(poids)
     poids = poids_effectifs(poids, service)
-    retenus = logements[condition_logements(client, logements.__getitem__, taux, **reglages).fillna(False)].copy()
-    n = len(retenus)
+    retenus, n = retenus.copy(), len(retenus)
     for critere, (mesure, petit_est_mieux) in CRITERES.items():
         retenus[f"mesure_{critere}"] = mesure(retenus.__getitem__, reglages)
         note = (retenus[f"mesure_{critere}"].rank(method="average") - 1) / max(n - 1, 1) * 100

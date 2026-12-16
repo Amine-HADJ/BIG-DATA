@@ -1,11 +1,11 @@
-"""Construction de groupes de X logements proches les uns des autres, avec un revenu mensuel proche de S.
+"""Construction de groupes de X logements proches au meilleur score, avec un revenu mensuel proche de S.
 
-Méthode gloutonne : chaque logement sert tour à tour de point d'ancrage.
-1. On prend l'ancrage et ses X-1 voisins les plus proches dans le rayon.
-2. Si un revenu cible S est demandé, on échange un logement à la fois pour s'en rapprocher,
-   jusqu'à entrer dans la tolérance.
-3. On garde les groupes les plus compacts (par tranche de 100 m, car les positions Airbnb sont floutées),
-   puis les plus proches de S, ou les plus rentables sans cible. Aucun logement en commun entre groupes.
+Méthode gloutonne (spécification : app/README.md) : chaque logement sert tour à tour de point d'ancrage.
+1. On prend l'ancrage et ses X-1 voisins au meilleur score dans le rayon.
+2. Si un revenu cible S est demandé, on échange un logement à la fois pour s'en rapprocher, en perdant le moins
+   de score possible, jusqu'à entrer dans la tolérance.
+3. On garde les groupes au meilleur score moyen, sans logement en commun. À score égal : le plus proche de S,
+   ou le plus rentable sans cible.
 La méthode est rapide mais ne garantit pas de trouver le meilleur groupe possible.
 """
 
@@ -15,13 +15,12 @@ import shapely
 from donnees import en_metres
 
 ECHANGES_MAX = 30  # garde-fou par ancrage
-PAS_COMPACITE_M = 100  # en dessous, une différence de distance n'est pas significative
 
 
-def _ajuster_revenu(revenus, distances, nb, cible, marge):
+def _ajuster_revenu(revenus, scores, nb, cible, marge):
     """Indices de nb logements, dont l'ancrage (indice 0), au revenu total proche de la cible.
 
-    Les logements sont triés par distance à l'ancrage.
+    L'ancrage vient en premier, les autres logements sont triés par score décroissant.
     """
     choisis = np.zeros(len(revenus), dtype=bool)
     choisis[:nb] = True
@@ -37,9 +36,9 @@ def _ajuster_revenu(revenus, distances, nb, cible, marge):
         ecarts = np.abs(total - revenus[sortants][:, None] + revenus[entrants][None, :] - cible)
         dans_marge = ecarts <= marge
         if dans_marge.any():
-            # Plusieurs échanges conviennent : celui qui éloigne le moins les logements
-            eloignement = distances[entrants][None, :] - distances[sortants][:, None]
-            i, j = np.unravel_index(np.where(dans_marge, eloignement, np.inf).argmin(), ecarts.shape)
+            # Plusieurs échanges conviennent : celui qui fait perdre le moins de score
+            perte = scores[sortants][:, None] - scores[entrants][None, :]
+            i, j = np.unravel_index(np.where(dans_marge, perte, np.inf).argmin(), ecarts.shape)
         else:
             i, j = np.unravel_index(ecarts.argmin(), ecarts.shape)
             if ecarts[i, j] >= ecart:
@@ -52,6 +51,7 @@ def _ajuster_revenu(revenus, distances, nb, cible, marge):
 def former_groupes(logements, nb, rayon_m, cible=None, tolerance=0.10, nb_groupes=3):
     """Renvoie (groupes, total_le_plus_proche).
 
+    logements : table avec les colonnes score et revenu_mois.
     groupes : liste de tables, une par groupe, ancrage en premier, avec la colonne distance_ancrage_m.
     total_le_plus_proche : revenu réalisable le plus proche de la cible, None si aucun groupe de nb
     logements ne tient dans le rayon.
@@ -60,7 +60,7 @@ def former_groupes(logements, nb, rayon_m, cible=None, tolerance=0.10, nb_groupe
     if len(df) < nb:
         return [], None
     x, y = en_metres(df.longitude, df.latitude)
-    points, revenus = shapely.points(x, y), df.revenu_mois.to_numpy()
+    points, revenus, scores = shapely.points(x, y), df.revenu_mois.to_numpy(), df.score.to_numpy()
     arbre = shapely.STRtree(points)
 
     candidats, proche = [], None
@@ -68,22 +68,21 @@ def former_groupes(logements, nb, rayon_m, cible=None, tolerance=0.10, nb_groupe
         voisins = arbre.query(points[ancrage], predicate="dwithin", distance=rayon_m)
         if len(voisins) < nb:
             continue
-        distances = np.hypot(x[voisins] - x[ancrage], y[voisins] - y[ancrage])
-        # L'ancrage d'abord, même si un autre logement a exactement la même position
-        ordre = np.lexsort((voisins != ancrage, distances))
-        voisins, distances = voisins[ordre], distances[ordre]
+        # L'ancrage d'abord, puis ses voisins du meilleur au moins bon score
+        voisins = voisins[np.lexsort((-scores[voisins], voisins != ancrage))]
         if cible is None:
             choisis = np.arange(nb)
         else:
-            choisis = _ajuster_revenu(revenus[voisins], distances, nb, cible, cible * tolerance)
+            choisis = _ajuster_revenu(revenus[voisins], scores[voisins], nb, cible, cible * tolerance)
         total = revenus[voisins[choisis]].sum()
         if cible is not None:
             if proche is None or abs(total - cible) < abs(proche - cible):
                 proche = float(total)
             if abs(total - cible) > cible * tolerance:
                 continue
-        rang = (distances[choisis].mean() // PAS_COMPACITE_M, -total if cible is None else abs(total - cible))
-        candidats.append((rang, voisins[choisis], distances[choisis]))
+        membres = voisins[choisis]
+        rang = (-scores[membres].mean(), -total if cible is None else abs(total - cible))
+        candidats.append((rang, membres, np.hypot(x[membres] - x[ancrage], y[membres] - y[ancrage])))
 
     groupes, utilises = [], set()
     for _, membres, distances in sorted(candidats, key=lambda c: c[0]):

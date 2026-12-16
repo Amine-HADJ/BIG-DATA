@@ -2,9 +2,9 @@
 
 Ce document décrit comment l'application doit recommander des logements à une conciergerie : trois profils d'agence, leurs filtres, leurs poids et la construction des groupes.
 
-> **État : deux pages.** Page principale `app/app.py` (D : carte, filtres, groupes au revenu proche de S). Page « Statique » `app/pages/1_Statique.py` (A, version statique) : 3 profils en lecture seule, classement par score (section « 2. CALCUL DES POIDS ET CLASSEMENT », qui appelle `clients.noter_pandas`) et les 3 meilleurs groupes sans logement commun (section « 3. MÉTHODE DE REGROUPEMENT », `former_groupes` : le centre et ses X − 1 voisins au meilleur score, sans revenu cible pour l'instant).
+> **État : deux pages.** Page principale `app/app.py` (D, version dynamique) : profil, importance des critères notée de 0 à 5, filtres modifiables, 5 meilleurs quartiers, carte et groupes au meilleur score dont le revenu approche S. Page « Statique » `app/pages/1_Statique.py` (A, version statique) : 3 profils en lecture seule, classement par score (section « 2. CALCUL DES POIDS ET CLASSEMENT », qui appelle `clients.noter_pandas`) et les 3 meilleurs groupes sans logement commun (section « 3. MÉTHODE DE REGROUPEMENT », `former_groupes` : le centre et ses X − 1 voisins au meilleur score, sans revenu cible pour l'instant).
 >
-> **Les filtres et les poids ci-dessous sont plus récents que le code** : [`clients.py`](../src/conciergerie/clients.py), l'application et le notebook `06a` utilisent encore la version précédente (voir [Reste à aligner](#reste-à-aligner)).
+> **Les filtres et les poids ci-dessous sont plus récents que la version statique** : les profils `CLIENTS` de [`clients.py`](../src/conciergerie/clients.py), la page « Statique » et le notebook `06a` utilisent encore la version précédente (voir [Reste à aligner](#reste-à-aligner)).
 
 ## Principe
 
@@ -93,6 +93,27 @@ Sur 36 256 logements actifs, 22 406 passent les filtres communs. Il en reste ens
 
 Ce choix ne s'applique pas au profil Sans agence, qui a toujours besoin de commerces pour les valises.
 
+### Page dynamique : des notes de 0 à 5 à la place des poids
+
+Sur la page principale, le client ne saisit pas de poids. Il note l'importance de chaque critère, de 0 (pas important) à 5 (essentiel), et `poids_depuis_notes` (`clients.py`) en déduit les poids :
+
+```text
+poids d'un critère = note / somme des notes × 100
+```
+
+Le profil remplit les notes de départ (`DEPART` dans `clients.py`), modifiables ensuite :
+
+| Profil | Transports | Revenu | Commerces | Partenaires | Densité |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Touristique | 5 | 2 | 1 | 2 | 1 |
+| Haut de gamme | 2 | 5 | 1 | 1 | 2 |
+| Sans agence | 2 | 2 | 1 | 5 | 2 |
+
+- **Seuls les écarts comptent** : 5 partout ou 1 partout donne 20 % à chaque critère. Les poids obtenus sont affichés à côté des notes.
+- **0 retire le critère du score.** Il faut au moins une note supérieure à 0.
+- **Le profil remplit aussi les filtres** décrits plus haut. Pour Sans agence, les partenaires sont comptés à 300 m en attendant la mesure à 200 m dans le Gold.
+- **Le score compare tous les logements retenus dans Paris.** Choisir un arrondissement ne change pas les scores, seulement la carte et les groupes.
+
 ## Note et score d'un logement
 
 Les critères n'ont pas la même unité (mètres, euros, nombre de commerces). On les ramène tous à un **rang de 0 à 100** parmi les logements retenus : 0 pour le moins bon, 100 pour le meilleur, rang moyen en cas d'égalité.
@@ -144,7 +165,9 @@ Pour chaque groupe, on affiche le revenu, la commission, les distances et les no
 | Nombre de stations affiché | à moins de 400 m |
 | Plafond de location | 90 nuits par an |
 
-**Retirés de l'interface :** arrivée autonome (une boîte à clés suffit), lits (proche du nombre de voyageurs), prix par nuit (déjà dans le revenu), wifi (environ 95 % des logements l'ont), ascenseur et climatisation (ne servent à aucun profil), parking (gratuit sur place dans 4 % des logements), nombres minimums de commerces et de stations (remplacés par des notes).
+La page dynamique laisse modifier les filtres du profil (type, séjour minimum, note, revenu, partenaires), plus le nombre de lits, et propose la climatisation seulement pour le Haut de gamme, décochée au départ.
+
+**Retirés de l'interface :** arrivée autonome (une boîte à clés suffit), nombre de voyageurs (proche du nombre de lits, qui est gardé), prix par nuit (déjà dans le revenu), wifi (environ 95 % des logements l'ont), ascenseur (ne sert à aucun profil), parking (gratuit sur place dans 4 % des logements), nombres minimums de commerces et de stations (remplacés par des notes).
 
 ## Premiers résultats et limites
 

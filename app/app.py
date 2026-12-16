@@ -1,12 +1,12 @@
 """Application : carte interactive et recherche de logements pour une conciergerie.
 
-Objectif : filtrer les logements Airbnb de Paris selon le type de bien, les commerces et les transports
-à proximité, puis proposer des groupes de X logements proches dont le revenu mensuel approche un montant S.
+Objectif : le client choisit un profil, note de 0 à 5 l'importance de chaque critère et ajuste les filtres.
+L'application en déduit les poids, classe les logements et les quartiers par score, puis propose des groupes
+de X logements proches dont le revenu mensuel approche un montant S.
 Lancement : python app/app.py (ou bouton Run de PyCharm), ou streamlit run app/app.py.
-La page « Profils clients » (app/pages) s'ouvre depuis la barre latérale.
+La page « Statique » (app/pages) s'ouvre depuis la barre latérale.
 
-Le taux d'acceptation des commerces partenaires est réglable (10 % par défaut).
-À venir : score des zones et top 5 (gold/zones).
+Réglages de départ des profils (DEPART), calcul des poids et du score : src/conciergerie/clients.py.
 """
 
 import numpy as np
@@ -15,7 +15,9 @@ import pydeck as pdk
 import streamlit as st
 from shapely.geometry import shape
 
-from donnees import (CODES_CLES, CODES_LINGE, EQUIPEMENTS, charger_commerces, charger_logements, charger_plu,
+from conciergerie.clients import (CLIENTS, COMMISSION, CRITERES, DEPART, NOTE_MAX, TAUX_ACCEPTATION, noter_retenus,
+                                  poids_depuis_notes)
+from donnees import (CODE_PHARMACIE, CODES_CLES, charger_commerces, charger_logements, charger_plu,
                      charger_quartiers, charger_stations, compter_autour, en_metres)
 from groupes import former_groupes
 
@@ -26,12 +28,25 @@ if __name__ == "__main__" and not st.runtime.exists():
     sys.argv = ["streamlit", "run", __file__, *sys.argv[1:]]
     sys.exit(cli.main())
 
+# Réglages fixes (app/README.md), appliqués sans être modifiables dans l'interface
+TOLERANCE = 0.10  # écart accepté autour du revenu visé S
+RAYON_COMMERCES, RAYON_PARTENAIRES, RAYON_STATIONS = 300, 300, 400  # mètres
+
 # Paramètres d'affichage
-PRIX_MAX = 1000  # borne haute du curseur : à cette valeur, aucun plafond n'est appliqué
 COULEURS = {"logements": [46, 111, 158], "commerces": [227, 155, 59], "stations": [122, 62, 157]}
 COULEURS_GROUPES = [[200, 40, 50], [25, 135, 85], [215, 60, 150]]
 TOUT_PARIS, TOUS_QUARTIERS = "Tout Paris", "Tous les quartiers"
-CLES, LINGE = "Remise de clés possible", "Laverie et pressing"
+TYPES = ["Studio", "1 chambre", "2 chambres", "3 chambres", "4 chambres et plus"]
+NUITS_MAX = 365  # séjour minimum : à cette valeur, aucun plafond n'est appliqué
+QUARTIER_MIN = 20  # logements retenus pour qu'un quartier soit classé
+NOMS_CRITERES = {"transports": "Transports", "revenu": "Revenu", "commerces": "Commerces du quotidien",
+                 "partenaires": "Commerces partenaires", "densite": "Densité"}
+AIDES_CRITERES = {
+    "transports": "Distance à la station de métro, RER, tram ou train la plus proche.",
+    "revenu": "Revenu mensuel estimé, toujours plafonné à 90 nuits par an dans le score.",
+    "commerces": "Commerces alimentaires et pharmacies à moins de 300 m.",
+    "partenaires": "Commerces pouvant garder les clés à moins de 300 m, laveries à moins de 500 m.",
+    "densite": "Autres logements actifs à moins de 300 m : tournées de ménage plus courtes."}
 
 st.set_page_config(page_title="Conciergeries Paris", layout="wide")
 st.title("Où implanter une conciergerie à Paris ?")
@@ -40,6 +55,35 @@ quartiers = charger_quartiers()
 logements = charger_logements()
 commerces = charger_commerces()
 stations = charger_stations()
+# Mêmes commerces que le critère « Commerces du quotidien » : alimentation et pharmacies
+commerces_quotidien = commerces[(commerces.famille == "Alimentaire") | (commerces.codact == CODE_PHARMACIE)]
+LIEUX = {"commerces": commerces_quotidien, "stations": stations,
+         "partenaires": commerces[commerces.codact.isin(CODES_CLES)]}
+
+
+@st.cache_data(show_spinner="Comptage des lieux à proximité…", max_entries=20)
+def nb_autour(lieux, rayon_m):
+    """Nombre de lieux autour de chaque logement de Paris, gardé en mémoire pour chaque rayon déjà demandé."""
+    return compter_autour(logements, LIEUX[lieux], rayon_m)
+
+
+def appliquer_profil():
+    """Remet les notes et les filtres du profil choisi à leurs valeurs de départ."""
+    depart = DEPART[st.session_state.get("profil", next(iter(DEPART)))]
+    filtres = depart["filtres"]
+    for critere, importance in depart["notes"].items():
+        st.session_state[f"importance_{critere}"] = importance
+    st.session_state.types = TYPES[:filtres["chambres_max"] + 1] if "chambres_max" in filtres else []
+    st.session_state.nuits_min_max = filtres.get("nuits_min_max", NUITS_MAX)
+    st.session_state.note_min = float(filtres.get("note_min", 0))
+    st.session_state.revenu_mois_min = filtres.get("revenu_mois_min", 0)
+    st.session_state.partenaires_min = float(filtres.get("partenaires_min", 0))
+    st.session_state.revenu_cible = depart["revenu_cible"]
+    st.session_state.climatisation = False
+
+
+if "importance_transports" not in st.session_state:  # premier affichage, ou retour depuis une autre page
+    appliquer_profil()
 
 
 def nombre(valeur, unite=""):
@@ -53,6 +97,24 @@ def nom_arrondissement(a):
 
 # --- Critères -------------------------------------------------------------------------------------------------
 with st.sidebar:
+    st.header("Profil du client")
+    profil = st.selectbox("Type de conciergerie", list(DEPART), key="profil", on_change=appliquer_profil,
+                          format_func=lambda k: CLIENTS[k]["nom"],
+                          help="Remplit les notes et les filtres ; tout reste modifiable ensuite.")
+    st.caption(f"Besoin : {CLIENTS[profil]['besoin']}.")
+
+    st.header("Importance des critères")
+    st.caption(f"De 0 (pas important) à {NOTE_MAX} (essentiel). Seuls les écarts comptent : "
+               "la même note partout donne des poids égaux.")
+    importances = {c: st.session_state[f"importance_{c}"] for c in CRITERES}
+    poids = poids_depuis_notes(importances) if any(importances.values()) else None
+    for critere in CRITERES:
+        colonne_note, colonne_poids = st.columns([3, 1], vertical_alignment="center")
+        colonne_note.slider(NOMS_CRITERES[critere], 0, NOTE_MAX, key=f"importance_{critere}",
+                            help=AIDES_CRITERES[critere])
+        colonne_poids.markdown(f"**{poids[critere]:.0f} %**" if poids else "–")
+    st.button("Revenir aux réglages du profil", on_click=appliquer_profil)
+
     st.header("Zone")
     arrondissement = st.selectbox("Arrondissement", [TOUT_PARIS, *range(1, 21)], index=11,
                                   format_func=nom_arrondissement)
@@ -66,47 +128,32 @@ with st.sidebar:
     rayon_groupe = st.slider("Rayon du groupe (m)", 300, 1500, 400, step=50,
                              help="300 m minimum : les positions Airbnb sont approximatives.")
     viser_revenu = st.checkbox("Viser un revenu mensuel", value=True)
-    revenu_cible = st.number_input("Revenu mensuel du groupe (S, en €)", 500, 200_000, 6500, step=500,
+    revenu_cible = st.number_input("Revenu mensuel du groupe (S, en €)", 500, 200_000, step=500, key="revenu_cible",
                                    disabled=not viser_revenu, help="Somme des loyers du groupe, avant commission.")
-    tolerance = st.slider("Écart accepté autour de S (%)", 1, 30, 10, disabled=not viser_revenu)
-    regle_90 = st.checkbox("Plafonner les revenus à 90 nuits par an", value=True,
-                           help="Limite légale pour la location d'une résidence principale à Paris.")
-    commission = st.radio("Commission", [0.20, 0.25], format_func=lambda c: f"{c:.0%}".replace("%", " %"),
-                          horizontal=True)
+    st.caption(f"Total accepté à {TOLERANCE * 100:.0f} % près, revenus plafonnés à 90 nuits par an, "
+               f"commission de {COMMISSION * 100:.0f} %.")
 
     st.header("Logement")
-    types = st.multiselect("Type", ["Studio", "1 chambre", "2 chambres", "3 chambres", "4 chambres et plus"],
-                           placeholder="Tous")
+    types = st.multiselect("Type", TYPES, key="types", placeholder="Tous")
+    nuits_min_max = st.number_input("Séjour minimum exigé (nuits, au plus)", 1, NUITS_MAX, key="nuits_min_max",
+                                    help=f"À {NUITS_MAX}, aucun plafond n'est appliqué.")
+    note_min = st.slider("Note des voyageurs (minimum)", 0.0, 5.0, step=0.1, key="note_min",
+                         help="À 0, garde aussi les logements sans note.")
+    revenu_mois_min = st.number_input("Revenu mensuel d'un logement (minimum, en €)", 0, 50_000, step=100,
+                                      key="revenu_mois_min")
     lits_min = st.number_input("Lits (minimum)", 1, 10, 1)
-    voyageurs_min = st.number_input("Voyageurs (minimum)", 1, 16, 1)
-    parking = st.selectbox("Parking sur place", ["Indifférent", "Gratuit ou payant", "Gratuit"])
-    equipements = st.multiselect("Équipements", list(EQUIPEMENTS), placeholder="Indifférent")
-    prix_min, prix_max = st.slider("Prix par nuit (€)", 0, PRIX_MAX, (0, PRIX_MAX), step=10,
-                                   help=f"À {PRIX_MAX} €, aucun plafond n'est appliqué.")
-    licences = st.multiselect("Numéro d'enregistrement", sorted(logements.categorie_licence.unique()),
-                              default=["numéro valide"], placeholder="Indifférent")
-    avec_prix = st.checkbox("Seulement les prix publiés", value=True,
-                            help="Sinon, inclut les prix estimés par la médiane de logements comparables.")
-    actifs = st.checkbox("Seulement les logements actifs", value=True, help="Au moins un avis sur 12 mois.")
+    climatisation = profil == "haut_de_gamme" and st.checkbox(
+        "Climatisation", key="climatisation", help="Environ la moitié des logements haut de gamme en ont une.")
 
-    st.header("Commerces à proximité")
-    familles = sorted(commerces.famille.dropna().unique())
-    choix_commerces = st.multiselect("Types de commerces", [CLES, LINGE, *familles],
-                                     default=["Alimentaire"], placeholder="Aucun")
-    rayon_commerces = st.slider("Rayon commerces (m)", 100, 1000, 300, step=50)
-    commerces_min = st.number_input("Nombre minimum de commerces", 0, 500, 0)
-
-    st.header("Commerces partenaires")
-    taux_partenaires = st.slider("Commerces qui acceptent de devenir partenaires (%)", 1, 50, 10,
-                                 help="Hypothèse : part des boulangeries, supérettes, tabacs, cordonniers… "
-                                      "qui accepteraient de garder des clés.") / 100
-    rayon_partenaires = st.slider("Rayon partenaires (m)", 100, 1000, 300, step=50)
-    partenaires_min = st.number_input("Partenaires attendus (minimum)", 0.0, 20.0, 0.0, step=0.5,
-                                      help="Commerces éligibles dans le rayon × taux d'acceptation.")
-
-    st.header("Transports à proximité")
-    rayon_stations = st.slider("Rayon transports (m)", 100, 1500, 400, step=50)
-    stations_min = st.number_input("Nombre minimum de stations", 0, 20, 0)
+    taux_partenaires, partenaires_min = TAUX_ACCEPTATION, 0.0
+    if profil == "sans_agence":
+        st.header("Commerces partenaires")
+        taux_partenaires = st.slider("Commerces qui acceptent de devenir partenaires (%)", 1, 50,
+                                     round(TAUX_ACCEPTATION * 100),
+                                     help="Hypothèse : part des boulangeries, supérettes, tabacs, cordonniers… "
+                                          "qui accepteraient de garder des clés.") / 100
+        partenaires_min = st.number_input("Partenaires attendus (minimum)", 0.0, 20.0, step=0.5, key="partenaires_min",
+                                          help=f"Commerces éligibles à {RAYON_PARTENAIRES} m × taux d'acceptation.")
 
     st.header("Affichage")
     voir_commerces = st.checkbox("Commerces", value=True)
@@ -114,48 +161,47 @@ with st.sidebar:
     voir_plu = st.checkbox("Secteur PLU encadré", value=False,
                            help="Secteur où les nouveaux hébergements touristiques sont encadrés.")
 
-# --- Filtrage -------------------------------------------------------------------------------------------------
-zone = quartiers
-masque = pd.Series(True, index=logements.index)
-if arrondissement != TOUT_PARIS:
-    zone = zone[zone.arrondissement == arrondissement]
-    masque &= logements.arrondissement == arrondissement
-if quartier != TOUS_QUARTIERS:
-    zone = zone[zone.quartier == quartier]
-    masque &= logements.quartier == quartier
+if poids is None:
+    st.warning("Toutes les notes sont à 0 : donnez au moins 1 à un critère pour calculer un classement.")
+    st.stop()
 
+# --- Filtrage (tout Paris : la zone ne sert qu'à l'affichage et aux groupes) ------------------------------------
+# Filtres communs à tous les profils : logement actif, numéro d'enregistrement valide, prix publié
+masque = logements.actif & (logements.categorie_licence == "numéro valide") & ~logements.prix_impute
 if types:
     chambres_voulues = [0 if t == "Studio" else int(t[0]) for t in types]
     masque &= logements.chambres.clip(upper=4).isin(chambres_voulues)
 if lits_min > 1:
     masque &= logements.lits >= lits_min
-masque &= logements.voyageurs >= voyageurs_min
-if parking != "Indifférent":
-    masque &= logements.parking.isin(["gratuit"] if parking == "Gratuit" else ["gratuit", "payant"])
-for equipement in equipements:
-    masque &= logements[equipement]
-masque &= (logements.prix_nuit >= prix_min) & ((logements.prix_nuit <= prix_max) | (prix_max == PRIX_MAX))
-if avec_prix:
-    masque &= ~logements.prix_impute
-if licences:
-    masque &= logements.categorie_licence.isin(licences)
-if actifs:
-    masque &= logements.actif
+if nuits_min_max < NUITS_MAX:
+    masque &= logements.nuits_min <= nuits_min_max
+if note_min > 0:
+    masque &= logements.note >= note_min
+if climatisation:
+    masque &= logements["Climatisation"]
 
-# Un commerce peut répondre à plusieurs choix (une boulangerie : alimentaire et remise de clés) : compté une fois
-commerces_choisis = commerces[commerces.famille.isin(choix_commerces)
-                              | (commerces.codact.isin(CODES_CLES) & (CLES in choix_commerces))
-                              | (commerces.codact.isin(CODES_LINGE) & (LINGE in choix_commerces))]
+candidats = logements.assign(
+    revenu_mois=logements.revenu_an_90_nuits / 12,
+    nb_commerces=nb_autour("commerces", RAYON_COMMERCES),
+    nb_stations=nb_autour("stations", RAYON_STATIONS),
+    # Partenaires attendus = commerces éligibles (clés) dans le rayon × taux d'acceptation choisi
+    partenaires_attendus=nb_autour("partenaires", RAYON_PARTENAIRES) * taux_partenaires)
+masque &= candidats.partenaires_attendus >= partenaires_min
+if revenu_mois_min > 0:
+    masque &= candidats.revenu_mois >= revenu_mois_min
 
-selection = logements[masque].copy()
-selection["revenu_mois"] = (selection.revenu_an_90_nuits if regle_90 else selection.revenu_an) / 12
-selection["nb_commerces"] = compter_autour(selection, commerces_choisis, rayon_commerces)
-selection["nb_stations"] = compter_autour(selection, stations, rayon_stations)
-# Partenaires attendus = commerces éligibles (clés) dans le rayon × taux d'acceptation choisi
-selection["partenaires_attendus"] = compter_autour(
-    selection, commerces[commerces.codact.isin(CODES_CLES)], rayon_partenaires) * taux_partenaires
-selection = selection[(selection.nb_commerces >= commerces_min) & (selection.nb_stations >= stations_min)
-                      & (selection.partenaires_attendus >= partenaires_min)]
+# --- Score ----------------------------------------------------------------------------------------------------
+# Chaque logement est comparé à tous les logements retenus dans Paris : le score ne dépend pas de la zone affichée
+retenus = noter_retenus(candidats[masque], poids)
+par_quartier = (retenus.groupby(["quartier", "arrondissement"])
+                .agg(nb=("score", "size"), score=("score", "mean")).reset_index())
+top_quartiers = par_quartier[par_quartier.nb >= QUARTIER_MIN].nlargest(5, "score")
+
+zone, selection = quartiers, retenus
+if arrondissement != TOUT_PARIS:
+    zone, selection = [df[df.arrondissement == arrondissement] for df in (zone, selection)]
+if quartier != TOUS_QUARTIERS:
+    zone, selection = [df[df.quartier == quartier] for df in (zone, selection)]
 
 
 # --- Groupes --------------------------------------------------------------------------------------------------
@@ -165,11 +211,11 @@ def chercher_groupes(table, nb, rayon_m, cible, ecart):
 
 
 groupes, total_proche = chercher_groupes(selection, nb_logements, rayon_groupe,
-                                         revenu_cible if viser_revenu else None, tolerance / 100)
+                                         revenu_cible if viser_revenu else None, TOLERANCE)
 
 # --- Indicateurs ----------------------------------------------------------------------------------------------
 colonnes = st.columns(4)
-colonnes[3].metric(f"Partenaires attendus à {rayon_partenaires} m (médiane)",
+colonnes[3].metric(f"Partenaires attendus à {RAYON_PARTENAIRES} m (médiane)",
                    "–" if selection.empty else f"{selection.partenaires_attendus.median():.1f}".replace(".", ","),
                    help=f"Avec {taux_partenaires:.0%} d'acceptation.".replace("%", " %"))
 colonnes[0].metric("Logements trouvés", nombre(len(selection)))
@@ -180,10 +226,24 @@ if selection.empty:
 
 elif not groupes and total_proche is not None:
     st.warning(f"Aucun groupe de {nb_logements} logements n'atteint {nombre(revenu_cible, ' €')} par mois à "
-               f"{tolerance} % près. Le total le plus proche trouvé est {nombre(total_proche, ' €')}.")
+               f"{TOLERANCE * 100:.0f} % près. Le total le plus proche trouvé est {nombre(total_proche, ' €')}.")
 elif not groupes:
     st.warning(f"Aucun groupe de {nb_logements} logements ne tient dans un rayon de {rayon_groupe} m avec ces "
                "critères. Réduisez X, agrandissez le rayon ou assouplissez les filtres.")
+
+# --- Meilleurs quartiers --------------------------------------------------------------------------------------
+with st.expander("Où s'implanter : les 5 meilleurs quartiers de Paris", expanded=True):
+    if top_quartiers.empty:
+        st.info(f"Aucun quartier n'a au moins {QUARTIER_MIN} logements retenus avec ces filtres.")
+    else:
+        st.dataframe(
+            top_quartiers.assign(arrondissement=top_quartiers.arrondissement.map(nom_arrondissement)),
+            hide_index=True, column_order=["quartier", "arrondissement", "score", "nb"],
+            column_config={"quartier": "Quartier", "arrondissement": "Arrondissement", "nb": "Logements retenus",
+                           "score": st.column_config.ProgressColumn("Score moyen", min_value=0, max_value=100,
+                                                                    format="%.0f")})
+        st.caption("Score moyen des logements retenus, sur tout Paris, quelle que soit la zone choisie. "
+                   f"Quartiers d'au moins {QUARTIER_MIN} logements retenus.")
 
 # --- Carte ----------------------------------------------------------------------------------------------------
 # Emprise de la zone choisie, pour centrer la carte et n'envoyer que les lieux utiles
@@ -234,7 +294,7 @@ if voir_commerces and arrondissement == TOUT_PARIS:
     st.caption("Les commerces s'affichent quand un arrondissement est choisi ; ils sont bien pris en compte "
                "dans les filtres.")
 elif voir_commerces:
-    c = dans_emprise(commerces_choisis, rayon_commerces)
+    c = dans_emprise(commerces_quotidien, RAYON_COMMERCES)
     c = c.assign(titre=c.nom, details="Commerce : " + c.activite)
     couches.append(couche_points(c, "commerces", 8, 2))
 
@@ -242,14 +302,15 @@ elif voir_commerces:
 def details_logement(l):
     type_bien = "Studio" if l.chambres == 0 else f"Chambres : {nombre(l.chambres)}"
     return "\n".join([
+        f"Score : {l.score:.0f} / 100",
         f"{type_bien} · Lits : {nombre(l.lits)} · Voyageurs : {nombre(l.voyageurs)}",
-        f"Prix : {nombre(l.prix_nuit, ' € / nuit')}" + (" (estimé)" if l.prix_impute else ""),
-        f"Revenu estimé : {nombre(l.revenu_mois, ' € / mois')}" + (" (plafond 90 nuits)" if regle_90 else ""),
+        f"Prix : {nombre(l.prix_nuit, ' € / nuit')}",
+        f"Revenu estimé : {nombre(l.revenu_mois, ' € / mois')}" + " (plafond 90 nuits)",
         f"Occupation estimée : {nombre(l.nuits_an, ' nuits / an')}",
         f"Parking sur place : {l.parking}",
         "Note : " + ("non renseignée" if pd.isna(l.note) else f"{l.note:.2f} / 5".replace(".", ",")),
-        f"Commerces à {rayon_commerces} m : {l.nb_commerces} · Stations à {rayon_stations} m : {l.nb_stations}",
-        f"Partenaires attendus à {rayon_partenaires} m : {l.partenaires_attendus:.1f}".replace(".", ","),
+        f"Commerces à {RAYON_COMMERCES} m : {l.nb_commerces} · Stations à {RAYON_STATIONS} m : {l.nb_stations}",
+        f"Partenaires attendus à {RAYON_PARTENAIRES} m : {l.partenaires_attendus:.1f}".replace(".", ","),
     ])
 
 
@@ -269,7 +330,7 @@ for nom, groupe, couleur in zip(noms_groupes, groupes, COULEURS_GROUPES):
 
 # Stations en dernier : peu nombreuses, elles restent visibles au-dessus des logements
 if voir_stations:
-    s = dans_emprise(stations, rayon_stations)
+    s = dans_emprise(stations, RAYON_STATIONS)
     s = s.assign(titre=s.nom, details=s.lignes)
     couches.append(couche_points(s, "stations", 30, 6))
 
@@ -295,46 +356,47 @@ st.pydeck_chart(pdk.Deck(layers=couches, initial_view_state=vue, tooltip=infobul
 def tableau_logements(df, colonnes_en_plus=()):
     df = df.assign(lien="https://www.airbnb.fr/rooms/" + df.id)
     st.dataframe(
-        df[["lien", "quartier", "chambres", "lits", "voyageurs", "prix_nuit", "revenu_mois", *colonnes_en_plus,
+        df[["lien", "quartier", "score", "chambres", "lits", "voyageurs", "prix_nuit", "revenu_mois", *colonnes_en_plus,
             "nuits_an", "parking", "note", "nb_commerces", "nb_stations", "partenaires_attendus"]],
         hide_index=True,
         column_config={
             "lien": st.column_config.LinkColumn("Annonce", display_text="Ouvrir"),
-            "quartier": "Quartier", "chambres": "Chambres", "lits": "Lits", "voyageurs": "Voyageurs",
+            "quartier": "Quartier", "score": st.column_config.NumberColumn("Score", format="%.0f"),
+            "chambres": "Chambres", "lits": "Lits", "voyageurs": "Voyageurs",
             "prix_nuit": st.column_config.NumberColumn("Prix / nuit", format="%.0f €"),
             "revenu_mois": st.column_config.NumberColumn("Revenu estimé / mois", format="%.0f €"),
             "commission_mois": st.column_config.NumberColumn("Commission / mois", format="%.0f €"),
             "distance_ancrage_m": st.column_config.NumberColumn("Distance au centre", format="%.0f m"),
             "nuits_an": "Nuits estimées / an", "parking": "Parking", "note": "Note",
-            "nb_commerces": f"Commerces à {rayon_commerces} m", "nb_stations": f"Stations à {rayon_stations} m",
-            "partenaires_attendus": st.column_config.NumberColumn(f"Partenaires attendus à {rayon_partenaires} m",
+            "nb_commerces": f"Commerces à {RAYON_COMMERCES} m", "nb_stations": f"Stations à {RAYON_STATIONS} m",
+            "partenaires_attendus": st.column_config.NumberColumn(f"Partenaires attendus à {RAYON_PARTENAIRES} m",
                                                                   format="%.1f"),
         })
 
 
 if groupes:
     with st.expander(f"Groupes proposés ({len(groupes)})", expanded=True):
-        st.caption("Classés par compacité, puis par " + ("proximité avec S" if viser_revenu else "revenu") +
-                   ". Aucun logement en commun. "
+        st.caption("Classés par score moyen. Aucun logement en commun. "
                    "Le centre est le premier logement de chaque groupe.")
         for onglet, groupe in zip(st.tabs(noms_groupes), groupes):
             with onglet:
                 total = groupe.revenu_mois.sum()
                 ecart = f"{total / revenu_cible - 1:+.1%} par rapport à S".replace(".", ",").replace("%", " %")
-                fiche = st.columns(4)
+                fiche = st.columns(5)
                 fiche[0].metric("Revenu mensuel estimé", nombre(total, " €"),
                                 ecart if viser_revenu else None, delta_color="off")
-                fiche[1].metric("Commission mensuelle", nombre(total * commission, " €"))
+                fiche[1].metric("Commission mensuelle", nombre(total * COMMISSION, " €"))
                 fiche[2].metric("Logement le plus éloigné", nombre(groupe.distance_ancrage_m.max(), " m"),
                                 help="Distance au centre, à partir de positions approximatives.")
                 fiche[3].metric("Commerces / stations (médiane)",
                                 f"{groupe.nb_commerces.median():.0f} / {groupe.nb_stations.median():.0f}")
-                tableau_logements(groupe.assign(commission_mois=groupe.revenu_mois * commission),
+                fiche[4].metric("Score moyen", f"{groupe.score.mean():.0f} / 100")
+                tableau_logements(groupe.assign(commission_mois=groupe.revenu_mois * COMMISSION),
                                   ["commission_mois", "distance_ancrage_m"])
 
 with st.expander(f"Tous les logements trouvés ({nombre(len(selection))})"):
-    st.caption("Les 200 premiers, par revenu mensuel estimé décroissant.")
-    tableau_logements(selection.sort_values("revenu_mois", ascending=False).head(200))
+    st.caption("Les 200 premiers, par score décroissant.")
+    tableau_logements(selection.sort_values("score", ascending=False).head(200))
 
 st.caption("Revenus et occupation : estimations d'Inside Airbnb, pas des revenus réels. Prix affichés en $ dans la "
            "source et supposés en euros. Distances à vol d'oiseau ; positions Airbnb approximatives. "

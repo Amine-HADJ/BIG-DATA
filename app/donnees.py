@@ -1,8 +1,8 @@
 """Chargement et préparation des données affichées par l'application.
 
 Objectif : fournir à app.py des tables propres (logements, commerces, stations, quartiers, secteur PLU).
-Les logements viennent de data/clean/annonces (notebook 03a) ; commerces, stations et contours viennent encore
-de data/raw_parquet. À brancher sur data/gold/annonces_indicateurs quand le notebook 04a l'aura produite.
+Les logements viennent de data/gold/annonces_indicateurs (notebook 04a), avec les mesures utiles au score ;
+commerces, stations et contours viennent de data/raw_parquet.
 """
 
 import json
@@ -13,7 +13,7 @@ import shapely
 import streamlit as st
 from shapely.geometry import shape
 
-from conciergerie import CLEAN_DIR, PARQUET_DIR
+from conciergerie import GOLD_DIR, PARQUET_DIR
 
 # Paramètres
 MARGE_STATIONS_M = 500  # stations gardées autour de Paris, pour ne pas pénaliser les logements en bordure
@@ -23,15 +23,10 @@ MODES_FERRES = {"Metro": "Métro", "RapidTransit": "RER", "Tramway": "Tram", "Lo
 # Commerces pouvant devenir partenaires (mêmes codes que le notebook 02b)
 CODES_CLES = ["CA103", "CA301", "CA302", "CA303", "CA304", "CE501", "CH402", "CH202", "SA101", "SA305"]
 CODES_LINGE = ["SA104", "SA105"]
+CODE_PHARMACIE = "CC101"
 
-# Équipements proposés en filtre : colonne -> expression cherchée dans chaque équipement (en minuscules)
-EQUIPEMENTS = {
-    "Lave-linge": r"^(?:free |paid )?washer\b",
-    "Arrivée autonome": r"^(?:self check-in|lockbox|keypad|smart lock)",
-    "Ascenseur": r"^elevator",
-    "Climatisation": r"air conditioning",
-    "Wifi": r"wifi",
-}
+# Équipement proposé en filtre (haut de gamme) : colonne -> expression cherchée dans les équipements, en minuscules
+EQUIPEMENTS = {"Climatisation": r"air conditioning"}
 
 
 def en_metres(longitude, latitude):
@@ -101,9 +96,14 @@ def _parking(equipements):
 def charger_logements():
     colonnes = ["id", "latitude", "longitude", "prix_nuit", "prix_impute", "accommodates", "bedrooms", "beds",
                 "nuits_an", "depasse_90_nuits", "revenu_an", "revenu_an_90_nuits", "actif",
-                "categorie_licence", "review_scores_rating"]
-    df = pd.read_parquet(CLEAN_DIR / "annonces", columns=colonnes).rename(
-        columns={"accommodates": "voyageurs", "bedrooms": "chambres", "beds": "lits", "review_scores_rating": "note"})
+                "categorie_licence", "review_scores_rating", "minimum_nights",
+                # Mesures des critères du score (src/conciergerie/clients.py)
+                "distance_station_ferree_m", "nb_alimentation_300m", "nb_pharmacies_300m",
+                "nb_cles_alimentation_300m", "nb_cles_commerce_300m", "nb_cles_restauration_300m",
+                "nb_partenaires_linge_500m", "nb_actifs_300m"]
+    df = pd.read_parquet(GOLD_DIR / "annonces_indicateurs", columns=colonnes).rename(
+        columns={"accommodates": "voyageurs", "bedrooms": "chambres", "beds": "lits", "review_scores_rating": "note",
+                 "minimum_nights": "nuits_min"})
 
     # La table nettoyée ne distingue pas parking sur place, dans la rue, gratuit ou payant : on relit la liste brute
     brut = pd.read_parquet(PARQUET_DIR / "annonces", columns=["id", "amenities"])
