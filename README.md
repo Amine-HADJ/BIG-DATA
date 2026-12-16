@@ -286,7 +286,7 @@ Les résultats sont comparés à des chiffres publics : nombre d’annonces (Air
 | Gold des zones (version 1) | `04b` | C | fait | `gold/zones` (1 770 zones, 4 notes + score) |
 | Marché, H1, H3 | `05a_marche_h1_h3` | A | fait | 4 figures |
 | H2, H4 | `05b`, `05c` | B, C | à faire | |
-| Simulation des clients | `06a` | A | à faire | |
+| Simulation des clients | `06a` | A | client 1 fait (A1, A2) | `clients.py`, 2 figures |
 | Application | `app/` | D | carte, filtres, groupes, taux de partenaires | branchée sur `clean/annonces` |
 
 ### Contrôle de `gold/annonces_indicateurs` (fait par A)
@@ -340,8 +340,8 @@ Chaque tâche indique ce qu'elle lit, ce qu'elle produit et le critère qui perm
 
 | # | Tâche | Lit | Produit | Terminé quand | Pour |
 | --- | --- | --- | --- | --- | --- |
-| A1 | Écrire les 3 profils de client : poids des 4 critères (somme = 1), filtres, taux d'acceptation | – | `src/conciergerie/clients.py` (`CLIENTS`, `calculer_score(zones, poids, taux)`) | les poids de chaque client somment à 1 ; la fonction redonne `score_opportunite` de C avec ses poids | mer. 14 h |
-| A2 | Client 1 : score de toutes les zones, top 5 des quartiers et des cellules, 10 logements à contacter (filtres du client, triés par score de leur cellule puis revenu) | `gold/zones`, `gold/annonces_indicateurs` | `notebooks/06_simulation/06a_simulation_clients.ipynb` section 1, carte du score | le top 5 est expliqué par ses notes (quel critère le porte) | mer. 17 h |
+| A1 | ✅ fait — Écrire les 3 profils de client : poids des 4 critères (somme = 1), filtres, taux d'acceptation | – | `src/conciergerie/clients.py` (`CLIENTS`, `score_pondere(poids, colonne)`, `condition_logements(client, colonne, taux)`, `logement_couvert(taux, colonne)` ; `colonne` = `F.col` avec Spark ou `df.__getitem__` avec pandas) | les poids de chaque client somment à 1 (`verifier_poids`) | mer. 14 h |
+| A2 | ✅ fait — Client 1 : score de toutes les zones, top 5 des quartiers et des cellules, 10 logements à contacter (filtres du client, triés par score de leur cellule puis revenu) | `gold/zones`, `gold/annonces_indicateurs` | `notebooks/06_simulation/06a_simulation_clients.ipynb` section 1, carte du score | le top 5 est expliqué par ses notes (quel critère le porte) | mer. 17 h |
 | A3 | Clients 2 et 3, comparaison des trois classements, zones en tête pour tous | idem | section 2, figure `clients_top5.png` | un tableau montre le rang des mêmes zones pour les 3 clients | jeu. 11 h |
 | A4 | Sensibilité : poids ± 0,10, taux de 5, 10 et 20 % | idem | section 3 | on sait quelle part du top 5 reste stable | jeu. 14 h |
 | A5 | Slides : le client, le marché (H1, H3, évolution), les 3 clients | figures de `05a` et `06a` | 4 slides | relues par l'équipe | jeu. 17 h |
@@ -377,6 +377,8 @@ Chaque tâche indique ce qu'elle lit, ce qu'elle produit et le critère qui perm
 ### Dépendances et points de rendez-vous
 
 - **A2 et D1 dépendent de B1** (tables poussées). En attendant, chacun peut relancer `03b`, `03c` et `04a` en local.
-- **C1 dépend de B2** pour la note d'accès ; C peut pousser une version avec la note actuelle, puis la remplacer.
+- **C1 dépend de B2** (fait) pour la note d'accès. Attention : `04b` lit maintenant `clean/stations` de B, qui contient aussi les bus ; filtrer `mode != "Bus"` ou lire `distance_station_ferree_m` de `gold/annonces_indicateurs`.
+- **Note partenaires du client :** avec des rangs centiles, le taux d'acceptation ne change pas `score_partenaires` de C. `06a` la remplace par la part des logements visés qui ont au moins 2 partenaires attendus à 300 m (`logement_couvert`), qui, elle, dépend du taux. D doit utiliser la même règle pour les curseurs (D3, D4).
+- **Nouveau module `clients.py` :** si le paquet est installé en mode standard (`pip install .`), le réinstaller (`python -m pip install --no-deps --no-build-isolation .`) pour pouvoir l'importer.
 - **D3 dépend de A1** : `clients.py` est la seule source des poids, pour que l'appli et le notebook donnent le même classement.
 - **Points d'équipe :** mercredi 18 h (Gold définitifs), jeudi 14 h (résultats des clients et de l'appli), jeudi 18 h (répétition de la présentation, 15 minutes, ordre A, B, C, D).
