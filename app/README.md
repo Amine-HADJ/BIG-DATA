@@ -2,7 +2,7 @@
 
 Ce document décrit comment l'application doit recommander des logements à une conciergerie : trois profils d'agence, leurs filtres, leurs poids et la construction des groupes.
 
-> **État : spécification, pas encore codée.** L'application actuelle a encore les anciens filtres et classe les groupes par compacité. Les trois profils sont ceux de [`clients.py`](../src/conciergerie/clients.py), mais leurs filtres et leurs poids diffèrent : les écarts à trancher en équipe sont listés [plus bas](#écarts-avec-clientspy-à-trancher).
+> **État : spécification, pas encore codée.** L'application actuelle a encore les anciens filtres et classe les groupes par compacité. Les trois profils sont ceux de [`clients.py`](../src/conciergerie/clients.py), mais leurs filtres et leurs poids diffèrent. L'application suivra ce document ; les écarts sont listés [plus bas](#écarts-avec-clientspy).
 
 ## Principe
 
@@ -152,7 +152,9 @@ Moyenne des scores par quartier, pour les quartiers d'au moins 20 logements rete
 
 **Ce qu'on peut vérifier :** le calcul d'un logement à la main, la cohérence des logements proposés avec le profil, et la stabilité du classement quand les poids varient. On ne peut pas prouver qu'un quartier est le meilleur dans la réalité.
 
-## Écarts avec `clients.py`, à trancher
+## Écarts avec `clients.py`
+
+L'application suivra la colonne « Ce document ». `clients.py` et `06a` sont à aligner avec leur responsable (A).
 
 | Sujet | Ce document | `clients.py` et `06a` |
 | --- | --- | --- |
@@ -167,4 +169,4 @@ Moyenne des scores par quartier, pour les quartiers d'au moins 20 logements rete
 | Taux d'acceptation | agit sur le filtre Sans agence | agit sur ce filtre et sur la note partenaires des zones |
 | Commission | 25 % | 20 % ou 25 % |
 
-Une fois les choix faits, `clients.py` doit rester la **seule source** des poids et des filtres, pour que l'application et `06a` donnent le même résultat.
+Une fois aligné, `clients.py` doit rester la **seule source** des poids et des filtres, pour que l'application et `06a` donnent le même résultat.
