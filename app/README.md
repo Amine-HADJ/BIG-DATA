@@ -2,7 +2,7 @@
 
 Ce document décrit comment l'application doit recommander des logements à une conciergerie : trois profils d'agence, leurs filtres, leurs poids et la construction des groupes.
 
-> **État : premier test statique en ligne** (page « Profils clients », `app/pages/1_Profils_clients.py`). [`clients.py`](../src/conciergerie/clients.py) l'implémente déjà (`noter_pandas` pour l'application, `noter_spark` pour le notebook `06a`) : l'application doit l'importer plutôt que recopier les poids. L'application actuelle a encore les anciens filtres et classe les groupes par compacité.
+> **État : premier test statique en ligne** (page « Profils clients », `app/pages/1_Profils_clients.py`). **Les filtres et les poids ci-dessous ont changé depuis** : [`clients.py`](../src/conciergerie/clients.py), la page et le notebook `06a` utilisent encore la version précédente (voir [Reste à aligner](#reste-à-aligner)). La page principale classe encore les groupes par compacité.
 
 ## Principe
 
@@ -16,12 +16,14 @@ On part d'un **profil d'agence**, pas d'une liste de critères à régler. Le pr
 
 Un **filtre** est obligatoire : le logement est gardé ou écarté. Un **poids** est une préférence : le logement gagne ou perd des points.
 
+On ne filtre pas sur ce que la conciergerie **peut changer facilement elle-même**. L'arrivée autonome n'est donc pas un filtre : il suffit d'installer une boîte à clés.
+
 ## Les trois profils
 
 | | Touristique | Haut de gamme | Sans agence |
 | --- | --- | --- | --- |
 | Situation | voyageurs en court séjour, sans voiture | voyageurs exigeants, gros budget | conciergerie sans local pour accueillir les voyageurs |
-| Besoin | rejoindre vite tout Paris | des logements qui rapportent beaucoup | des commerces qui gardent les clés et gèrent le linge |
+| Besoin | rejoindre vite tout Paris | des logements qui rapportent beaucoup | des commerces tout proches où déposer les valises |
 | Critère dominant | transports | revenu | partenaires |
 
 ## Filtres
@@ -40,44 +42,54 @@ Un **filtre** est obligatoire : le logement est gardé ou écarté. Un **poids**
 | --- | --- | --- | --- | --- |
 | Chambres | 0 ou 1 | – | – | `bedrooms` |
 | Séjour minimum | 3 nuits ou moins (courts séjours) | – | – | `minimum_nights` |
-| Arrivée autonome | oui | – | oui, **ou** logement couvert | `arrivee_autonome` |
 | Note des voyageurs | – | 4,7 ou plus | – | `review_scores_rating` |
+| Revenu mensuel estimé | – | 2 500 € ou plus | – | `revenu_an_90_nuits / 12` |
+| Commerces pour les valises | – | – | au moins 2 partenaires attendus à moins de 200 m | à ajouter au Gold |
 
-**Logement couvert** (même règle que `logement_couvert` dans `clients.py`) : au moins 2 partenaires attendus pour les clés, un principal et un de secours.
+**Filtre Sans agence.** Sans local, un voyageur qui arrive trop tôt ou repart tard doit pouvoir laisser ses valises à côté du logement. On veut donc 2 partenaires attendus, un principal et un de secours :
 
 ```text
-partenaires attendus = commerces clés à moins de 300 m × taux d'acceptation
-logement couvert     = partenaires attendus ≥ 2
+partenaires attendus = commerces clés/bagages à moins de 200 m × taux d'acceptation
+logement gardé       = partenaires attendus ≥ 2
 ```
+
+Avec un taux de 10 %, il faut donc au moins 20 commerces à moins de 200 m. Les commerces comptés sont ceux de `clean/points_interet` avec `service_partenaire = "cles_bagages"`.
 
 Le **taux d'acceptation** est une hypothèse : 10 % par défaut, réglable seulement dans le profil Sans agence. Il agit par ce filtre. Il ne change pas la note partenaires, car multiplier tous les logements par le même taux ne change pas leur rang.
 
 | Taux d'acceptation | Logements gardés par le profil Sans agence |
 | ---: | ---: |
-| 5 % | 13 161 (59 %) |
-| 10 % | 19 657 (88 %) |
-| 25 % | 21 947 (98 %) |
+| 5 % | 116 (0,5 %) |
+| 10 % | 5 539 (25 %) |
+| 15 % | 12 242 (55 %) |
+| 25 % | 18 406 (82 %) |
 
 Sur 36 256 logements actifs, 22 406 passent les filtres communs. Il en reste ensuite :
 
 | Profil | Logements retenus | Revenu mensuel médian |
 | --- | ---: | ---: |
-| Touristique | 6 293 | 1 338 € |
-| Haut de gamme | 16 406 | 1 425 € |
-| Sans agence (taux de 10 %) | 19 657 | 1 368 € |
+| Touristique | 13 349 (60 %) | 1 203 € |
+| Haut de gamme | 3 667 (16 %) | 3 596 € |
+| Sans agence (taux de 10 %) | 5 539 (25 %) | 1 298 € |
 
 ## Critères et poids
 
 | Critère | Mesure | Touristique | Haut de gamme | Sans agence |
 | --- | --- | ---: | ---: | ---: |
 | Transports | distance à la station de métro, RER, tram ou train la plus proche (`distance_station_ferree_m`) ; plus c'est court, mieux c'est | **50** | 20 | 15 |
-| Revenu | revenu mensuel estimé, plafonné à 90 nuits par an (`revenu_an_90_nuits / 12`) | 15 | **50** | 15 |
-| Commerces du quotidien | commerces alimentaires à moins de 300 m (`nb_alimentation_300m`) | 10 | 10 | 5 |
-| Partenaires possibles | commerces pouvant garder des clés à moins de 300 m, pharmacies comprises, et s'occuper du linge à moins de 500 m. Selon le service : remise de clés (tout compte), dépôt de bagages (restaurants à 25 %, réglable), aucun (critère retiré, poids réparti sur les autres) | 15 | 5 | **50** |
-| Densité | autres logements actifs à moins de 300 m (`nb_actifs_300m`) | 10 | 15 | 15 |
+| Revenu | revenu mensuel estimé, plafonné à 90 nuits par an (`revenu_an_90_nuits / 12`) | 15 | **50** | 10 |
+| Commerces du quotidien | commerces alimentaires et pharmacies à moins de 300 m (`nb_alimentation_300m + nb_pharmacies_300m`) | 10 | 10 | 20 |
+| Partenaires possibles | Touristique et Haut de gamme : commerces à moins de 300 m selon le service, et laveries à moins de 500 m. Sans agence : commerces clés/bagages à moins de 200 m, comme dans son filtre | 15 | 5 | **45** |
+| Densité | autres logements actifs à moins de 300 m (`nb_actifs_300m`) | 10 | 15 | 10 |
 | **Total** | | **100** | **100** | **100** |
 
-Les commerces du quotidien comptent les commerces alimentaires et les pharmacies (`nb_alimentation_300m + nb_pharmacies_300m`).
+**Service confié aux commerces** (Touristique et Haut de gamme) :
+
+- **remise de clés** (par défaut) : commerces clés/bagages et pharmacies comptent tous ;
+- **dépôt de bagages** : pareil, mais les restaurants comptent pour 25 %, réglable ;
+- **aucun** : le critère est retiré et son poids est réparti sur les autres.
+
+Ce choix ne s'applique pas au profil Sans agence, qui a toujours besoin de commerces pour les valises.
 
 ## Note et score d'un logement
 
@@ -94,12 +106,12 @@ score = Σ (poids × note) / 100
 
 | Critère | Mesure | Note | Poids | Points |
 | --- | ---: | ---: | ---: | ---: |
-| Transports | 176 m | 59,7 | 50 | 29,9 |
-| Revenu | 1 995 € | 80,5 | 15 | 12,1 |
-| Commerces | 101 | 93,3 | 10 | 9,3 |
-| Partenaires | 91 | 97,2 | 15 | 14,6 |
-| Densité | 643 | 91,7 | 10 | 9,2 |
-| **Score** | | | | **75** |
+| Transports | 176 m | 61,7 | 50 | 30,8 |
+| Revenu | 1 995 € | 82,3 | 15 | 12,4 |
+| Commerces | 113 | 93,1 | 10 | 9,3 |
+| Partenaires | 103 | 96,9 | 15 | 14,5 |
+| Densité | 643 | 93,2 | 10 | 9,3 |
+| **Score** | | | | **76** |
 
 ## Algorithme des groupes
 
@@ -126,11 +138,11 @@ Pour chaque groupe, on affiche le revenu, la commission, les distances et les no
 | Taux d'acceptation des commerces | 10 % par défaut, **réglable dans le profil Sans agence** |
 | Commission | fixée à **25 %** |
 | Écart accepté autour de S | fixé à 10 % |
-| Rayon des commerces | fixé à 300 m |
+| Rayon des commerces | fixé à 300 m (200 m pour les valises du profil Sans agence, 500 m pour les laveries) |
 | Nombre de stations affiché | à moins de 400 m |
 | Plafond de location | 90 nuits par an |
 
-**Retirés de l'interface :** lits (proche du nombre de voyageurs), prix par nuit (déjà dans le revenu), wifi (environ 95 % des logements l'ont), ascenseur et climatisation (ne servent à aucun profil), parking (gratuit sur place dans 4 % des logements), nombres minimums de commerces et de stations (remplacés par des notes).
+**Retirés de l'interface :** arrivée autonome (une boîte à clés suffit), lits (proche du nombre de voyageurs), prix par nuit (déjà dans le revenu), wifi (environ 95 % des logements l'ont), ascenseur et climatisation (ne servent à aucun profil), parking (gratuit sur place dans 4 % des logements), nombres minimums de commerces et de stations (remplacés par des notes).
 
 ## Premiers résultats et limites
 
@@ -138,23 +150,36 @@ Moyenne des scores par quartier, pour les quartiers d'au moins 20 logements rete
 
 | Rang | Touristique | Haut de gamme | Sans agence (10 %) |
 | ---: | --- | --- | --- |
-| 1 | Bonne-Nouvelle | Bonne-Nouvelle | Bonne-Nouvelle |
-| 2 | Faubourg-Montmartre | Arts-et-Métiers | Porte-Saint-Denis |
-| 3 | Porte-Saint-Martin | Saint-Merri | Folie-Méricourt |
-| 4 | Arts-et-Métiers | Sainte-Avoie | Faubourg-Montmartre |
-| 5 | Porte-Saint-Denis | Mail | Rochechouart |
+| 1 | Bonne-Nouvelle (74,5) | Bonne-Nouvelle (67,2) | Porte-Saint-Denis (65,1) |
+| 2 | Faubourg-Montmartre (67,1) | Arts-et-Métiers (65,8) | Goutte-d'Or (62,9) |
+| 3 | Arts-et-Métiers (64,5) | Sainte-Avoie (60,9) | Porte-Saint-Martin (61,6) |
+| 4 | Saint-Merri (64,1) | Mail (58,9) | Clignancourt (60,7) |
+| 5 | Porte-Saint-Denis (63,0) | Palais-Royal (58,5) | Bonne-Nouvelle (58,5) |
 
-- **Les profils se ressemblent encore en tête.** Bonne-Nouvelle est premier partout ; Touristique et Sans agence partagent trois quartiers sur cinq. Commerces, partenaires et densité vont souvent ensemble (corrélations de 0,58 à 0,81) et favorisent tous le centre. Les poids sont un point de départ à ajuster.
-- **Le filtre Haut de gamme est trop large.** Une note de 4,7 garde 73 % des logements, pour un revenu médian de 1 425 €. Avec 2 500 € par mois au minimum, comme dans `clients.py`, il en resterait 3 667.
-- **Le taux d'acceptation pèse peu au-delà de 10 %** : presque tous les logements sont alors couverts. Les quatre premiers quartiers sont les mêmes à 5, 10 et 25 %.
+Les scores se comparent dans un même profil, pas d'un profil à l'autre, car chaque profil note ses propres logements.
+
+- **Les profils se distinguent.** Le Touristique vise le centre rive droite (2e, 3e, 4e, 9e et 10e arrondissements), le Haut de gamme les 1er, 2e et 3e, le Sans agence surtout les 10e et 18e. Bonne-Nouvelle reste dans les trois top 5.
+- **Le classement est stable.** Avec 200 tirages où chaque poids varie de ± 20 %, on retrouve en moyenne 4,8 quartiers sur 5 (Touristique), 4,4 (Haut de gamme) et 5 (Sans agence). Le premier ne change presque jamais.
+- **Le profil Sans agence dépend beaucoup du taux d'acceptation**, qui est une hypothèse. À 5 %, il ne reste que 116 logements ; à 25 %, Bonne-Nouvelle repasse en tête.
+- **Les positions Airbnb sont floutées d'environ 150 m**, presque autant que le rayon de 200 m du profil Sans agence : le nombre de commerces est fiable pour un quartier, moins pour un logement précis. Les distances sont à vol d'oiseau.
 - **Les revenus sont des estimations** d'Inside Airbnb, en euros supposés (la source affiche `$`).
-- **Les positions Airbnb sont approximatives** et les distances sont à vol d'oiseau.
 - **Les partenaires sont possibles, pas confirmés** : on connaît le type de commerce, pas son accord.
 
 **Ce qu'on peut vérifier :** le calcul d'un logement à la main, la cohérence des logements proposés avec le profil, et la stabilité du classement quand les poids varient. On ne peut pas prouver qu'un quartier est le meilleur dans la réalité.
 
-## Alignement avec `clients.py`
+## Reste à aligner
 
-`clients.py` suit ce document : 5 critères, poids sur 100, notes calculées après le filtre (rang moyen), score par logement puis moyenne par quartier, taux d'acceptation seulement dans le filtre Sans agence, commission de 25 %. Seul ajout : le profil Touristique garde aussi les logements réservables pour **3 nuits ou moins**, pour viser les courts séjours. Le top 5 Touristique de `06a` est identique à celui du tableau ci-dessus.
+La méthode de `clients.py` est la bonne : notes calculées après le filtre, rang moyen, score par logement puis moyenne par quartier, commission de 25 %. Il reste à changer :
 
-`clients.py` est la **seule source** des poids et des filtres : pour changer un profil, le modifier là, puis relancer `06a`.
+| Où | Quoi |
+| --- | --- |
+| `gold/annonces_indicateurs` (`04a`) | ajouter le nombre de commerces `cles_bagages` à moins de 200 m, par exemple `nb_partenaires_cles_200m` |
+| `clients.py`, Touristique | retirer le filtre d'arrivée autonome |
+| `clients.py`, Haut de gamme | ajouter le filtre de revenu : 2 500 € par mois ou plus |
+| `clients.py`, Sans agence | remplacer le filtre par 2 partenaires attendus à 200 m, sans arrivée autonome ; mesurer les partenaires à 200 m ; poids 15 / 10 / 20 / 45 / 10 (transports, revenu, commerces, partenaires, densité) |
+| Page « Profils clients » | adapter les textes des filtres ; masquer le choix du service pour Sans agence |
+| `06a` et `README.md` principal | relancer la simulation et mettre à jour les résultats |
+
+Les chiffres de ce document ont été calculés à part avec ces règles. Une fois `clients.py` à jour, `06a` doit retrouver les mêmes nombres de logements et les mêmes top 5.
+
+`clients.py` reste la **seule source** des poids et des filtres pour le code : l'application l'importe au lieu de recopier les poids.
