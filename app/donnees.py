@@ -1,8 +1,8 @@
 """Chargement et préparation des données affichées par l'application.
 
 Objectif : fournir à app.py des tables propres (logements, commerces, stations, quartiers, secteur PLU).
-Les données viennent pour l'instant de data/raw_parquet ; elles seront remplacées par data/gold
-(annonces_indicateurs) quand le notebook 04a l'aura produite.
+Les logements viennent de data/clean/annonces (notebook 03a) ; commerces, stations et contours viennent encore
+de data/raw_parquet. À brancher sur data/gold/annonces_indicateurs quand le notebook 04a l'aura produite.
 """
 
 import json
@@ -13,7 +13,7 @@ import shapely
 import streamlit as st
 from shapely.geometry import shape
 
-from conciergerie import PARQUET_DIR
+from conciergerie import CLEAN_DIR, PARQUET_DIR
 
 # Paramètres
 MARGE_STATIONS_M = 500  # stations gardées autour de Paris, pour ne pas pénaliser les logements en bordure
@@ -99,39 +99,26 @@ def _parking(equipements):
 
 @st.cache_data(show_spinner="Chargement des logements…")
 def charger_logements():
-    colonnes = ["id", "latitude", "longitude", "room_type", "price", "accommodates", "bedrooms", "beds", "amenities",
-                "number_of_reviews_ltm", "calculated_host_listings_count", "estimated_occupancy_l365d",
-                "estimated_revenue_l365d", "review_scores_rating"]
-    brut = pd.read_parquet(PARQUET_DIR / "annonces", columns=colonnes)
-    brut = brut[brut.room_type == "Entire home/apt"].reset_index(drop=True)
+    colonnes = ["id", "latitude", "longitude", "prix_nuit", "prix_impute", "accommodates", "bedrooms", "beds",
+                "nuits_an", "depasse_90_nuits", "revenu_an", "revenu_an_90_nuits", "actif", "hote_particulier",
+                "categorie_licence", "review_scores_rating"]
+    df = pd.read_parquet(CLEAN_DIR / "annonces", columns=colonnes).rename(
+        columns={"accommodates": "voyageurs", "bedrooms": "chambres", "beds": "lits", "review_scores_rating": "note"})
 
-    def nombre(colonne):
-        return pd.to_numeric(brut[colonne], errors="coerce")
-
-    df = pd.DataFrame({
-        "id": brut.id,
-        "latitude": nombre("latitude"),
-        "longitude": nombre("longitude"),
-        "prix_nuit": pd.to_numeric(brut.price.str.replace(r"[$,]", "", regex=True), errors="coerce"),
-        "voyageurs": nombre("accommodates"),
-        "chambres": nombre("bedrooms"),
-        "lits": nombre("beds"),
-        "nuits_an": nombre("estimated_occupancy_l365d"),
-        "revenu_mois": nombre("estimated_revenue_l365d") / 12,
-        "note": nombre("review_scores_rating"),
-        "actif": nombre("number_of_reviews_ltm") > 0,
-        "hote_particulier": nombre("calculated_host_listings_count") == 1,
-    })
+    # La table nettoyée ne distingue pas parking sur place, dans la rue, gratuit ou payant : on relit la liste brute
+    brut = pd.read_parquet(PARQUET_DIR / "annonces", columns=["id", "amenities"])
+    df = df.merge(brut, on="id", how="left", validate="one_to_one")
 
     # Équipements : liste JSON en texte, avec des espaces insécables dans certains libellés
-    listes = brut.amenities.fillna("[]").map(lambda t: [e.replace("\xa0", " ").lower() for e in json.loads(t)])
+    listes = df.amenities.fillna("[]").map(lambda t: [e.replace("\xa0", " ").lower() for e in json.loads(t)])
     df["parking"] = listes.map(_parking)
     libelles = listes.explode().dropna()
     for nom, motif in EQUIPEMENTS.items():
         trouves = libelles.index[libelles.str.contains(motif, regex=True)]
         df[nom] = df.index.isin(trouves)
 
-    df = _ajouter_quartier(df, charger_quartiers())
+    # La colonne quartier de 03a contient l'arrondissement : on rattache aux 80 quartiers administratifs
+    df = _ajouter_quartier(df.drop(columns="amenities"), charger_quartiers())
     return df.dropna(subset=["quartier"]).reset_index(drop=True)
 
 
