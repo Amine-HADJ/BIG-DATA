@@ -1,5 +1,7 @@
 # Actions à faire — mercredi 16 décembre
 
+> **Suivi B — 16 décembre 2026 :** B4/H2 est exécuté et vérifié localement dans `05b_services_h2.ipynb` (2 figures, contrôle chambres, conclusion). B5 est aussi préparé : PDF de 3 diapositives et guide oral dans `presentation/partie_b/`. Restent relecture, intégration au support collectif, répétition et commit/push ; sauvegardes locales exclues. Voir l'état détaillé dans [README.md](README.md#h2--services-proches-prix-et-note-demplacement-b) et [ORGANISATION.md](ORGANISATION.md).
+
 > **Mise à jour du 16 décembre, 12 h 30 :** le score se calcule désormais **par logement, selon le profil du client** (5 critères, poids sur 100, notes après filtre). Méthode : `app/README.md` ; code : `src/conciergerie/clients.py` ; état et répartition des tâches à jour : `README.md`. Les sections sur le score par zone ci-dessous décrivent la version de départ, conservée dans `gold/zones`.
 
 Liste d'actions numérotées, dans l'ordre, pour chaque personne. Cocher au fur et à mesure. Contexte : [CONTEXTE.md](CONTEXTE.md) ; rôles et relais : [ORGANISATION.md](ORGANISATION.md).

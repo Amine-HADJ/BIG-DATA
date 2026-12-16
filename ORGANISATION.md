@@ -6,6 +6,20 @@
 
 **Livrables :** code (notebooks PySpark + application Streamlit) et présentation PDF, à déposer **vendredi 18 décembre, 8 h**. Soutenance de 15 min + 5 min de questions, tout le monde parle.
 
+## Point d'avancement B — 16 décembre 2026
+
+La répartition active reste celle du [README](README.md#b--gold-des-logements-et-h2) ; le planning horaire ci-dessous décrit le cadrage initial.
+
+| Livrable B | État vérifié | Suite |
+| --- | --- | --- |
+| 03b, 03c, 04a | Clean lieux/transports et Gold logements livrés ; enrichissements ferrés, pharmacies et densité présents | Ne pas relancer sur des dossiers Parquet mêlant anciens fichiers locaux et fichiers Git |
+| B4 — H2 | `05b_services_h2.ipynb` exécuté ; 25 470 annonces, 107 strates arrondissement/capacité ; 2 figures ; contrôle chambres et reproduction pandas | Relecture équipe, commit/push des livrables locaux |
+| B5 — Soutenance | 3 diapositives PDF, guide oral et source régénérable prêts ; pages inspectées | Intégrer au support collectif, répéter environ 3 min 30, relecture équipe et commit/push |
+
+**Résultat H2 :** Q4 contre Q1, davantage de commerces : prix ajusté −3,23 %, note −0,008 point sur 5 ; transport ferré plus proche : +0,79 % et −0,002 point. Les directions restent identiques avec contrôle des chambres. Association descriptive, sans causalité : H2 n'est pas soutenue comme affirmation générale. Le détail méthodologique, les effectifs et les figures sont dans le [notebook H2](notebooks/05_analyses/05b_services_h2.ipynb).
+
+Support B : [PDF de 3 diapositives](presentation/partie_b/partie_b_donnees_jointures_h2.pdf) ; [oral et passation](presentation/partie_b/oral_et_passation.md). Les sauvegardes de données restent locales, hors commit.
+
 ## Installation (chaque membre, une fois)
 
 ```bash
@@ -47,9 +61,9 @@ Chaque personne possède des sources, un bout de la chaîne Raw → Clean → Go
 | | A. Marché Airbnb | B. Lieux et jointures | C. Contexte et scores | D. Application et validation |
 |---|---|---|---|---|
 | **Sources** | Inside Airbnb | Apur, OSM, IDFM | DPE, DVF, INSEE, PLU, quartiers, IRIS | toutes (via le Gold) + chiffres de presse |
-| **Notebooks / fichiers** | `03a_nettoyage_annonces`, partie H1/H3 de `05a` | `03b_nettoyage_points_interet`, `03c_nettoyage_transports`, `04a_voisinage_annonces`, partie H2 de `05a` | `03d_nettoyage_contexte`, `04b_scores_zones`, partie H4 et sensibilité de `05a` | `app/app.py`, tableau presse dans `05a`, diapositives |
+| **Notebooks / fichiers** | `03a_nettoyage_annonces`, partie H1/H3 de `05a` | `03b_nettoyage_points_interet`, `03c_nettoyage_transports`, `04a_voisinage_annonces`, `05b_services_h2` | `03d_nettoyage_contexte`, `04b_scores_zones`, partie H4 et sensibilité de `05a` | `app/app.py`, tableau presse dans `05a`, diapositives |
 | **Produit** | `clean/annonces` | `clean/points_interet`, `clean/stations`, `gold/annonces_indicateurs` | `clean/dpe`, `clean/dvf_ventes`, `clean/insee_iris`, `clean/zones`, `gold/zones` | application, comparaison presse, PDF |
-| **Hypothèse défendue** | H1 prospects au nord-est, H3 effet des 90 nuits | H2 les services proches valent de l'argent | H4 zones sans partenaires + stabilité du classement | validation par la presse + démo |
+| **Hypothèse défendue** | H1 prospects au nord-est, H3 effet des 90 nuits | H2 association entre services, prix et note (causalité non démontrée) | H4 zones sans partenaires + stabilité du classement | validation par la presse + démo |
 | **Soutenance** | Le client, le marché, H1 et H3 | Données et architecture Spark, H2 | Score d'opportunité, zones gagnantes, H4 | Démo, validation presse, limites |
 
 ### A. Marché Airbnb
@@ -145,6 +159,7 @@ Toutes ces colonnes existent déjà dans `clean/annonces` : B les recopie telles
 
 ## Règles de travail
 
+- Après chaque étape, mettre à jour le README et la répartition des tâches : livrables, effectifs, vérifications, limites et prochaine action. Distinguer « exécuté localement », « committé » et « poussé ».
 - Commentaires en français : objectif en haut de chaque notebook, une courte phrase avant chaque étape clé.
 - Spark pour le nettoyage et les traitements (exigence du cours) ; pandas seulement pour les petits résultats à tracer.
 - Pas d'UDF Python quand une fonction Spark existe.

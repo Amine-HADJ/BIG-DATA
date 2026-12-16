@@ -4,7 +4,7 @@ Prototype d’aide à la décision pour les conciergeries de location de courte 
 
 Le projet est réalisé dans le cadre du Datathon CPE Lyon, avec une équipe de quatre personnes et un périmètre de réalisation de dix heures. **Spark est utilisé pour le nettoyage et les traitements de données.**
 
-> **État au 16 décembre 2026 :** dix sources sont téléchargées, versionnées et importées avec Spark (`notebooks/01_import`). Chaque source a son notebook d’exploration exécuté (`notebooks/02_exploration`). Les notebooks de nettoyage, de Gold et d’analyse sont prêts à remplir, l’application Streamlit affiche déjà la carte. La répartition du travail est dans [ORGANISATION.md](ORGANISATION.md) et l’approche retenue est décrite en fin de document : [Reformulation et approche proposée](#reformulation-et-approche-proposée).
+> **État au 16 décembre 2026 :** imports et explorations réalisés ; tables Clean des annonces, lieux et transports et Gold des logements disponibles. H2 est exécutée et vérifiée localement, avec deux figures et une analyse de sensibilité. Les profils clients et les interfaces sont décrits dans [app/README.md](app/README.md) ; l’état des livrables et la répartition actuelle figurent plus bas dans ce document et dans [ORGANISATION.md](ORGANISATION.md).
 
 ## Besoin métier
 
@@ -127,10 +127,10 @@ Les scripts d’acquisition et de contrôle initial utilisent la bibliothèque s
 | RAW | Télécharger, conserver les données sources et enregistrer leur provenance | Réalisé |
 | Contrôles initiaux | Compter les lignes, examiner les identifiants et la couverture des champs | Réalisé, couverture partielle |
 | Lecture Spark | Lire le CSV Airbnb compressé, avec gestion des champs multilignes | Exécuté dans le notebook |
-| CLEAN | Sélectionner les colonnes, convertir les types, contrôler prix, équipements et géographie | À développer |
-| Enrichissement | Harmoniser les services, dédoublonner les lieux et calculer les voisinages | À développer |
-| GOLD | Exposer des tables stables au moteur de recherche | À développer |
-| Recherche et interface | Construire les groupes, vérifier les contraintes et afficher les résultats | À développer |
+| CLEAN | Sélectionner les colonnes, convertir les types, contrôler prix, équipements et géographie | Annonces, lieux, transports et zones disponibles ; contexte détaillé suivi par C |
+| Enrichissement | Harmoniser les services, dédoublonner les lieux et calculer les voisinages | Réalisé dans 03b, 03c et 04a |
+| GOLD | Exposer des tables stables au moteur de recherche | Tables logements et zones disponibles ; suivi détaillé ci-dessous |
+| Recherche et interface | Construire les groupes, vérifier les contraintes et afficher les résultats | Implémentation partielle, intégration et validation selon tâches de D |
 
 ### Contrat de données à définir pour GOLD
 
@@ -275,7 +275,7 @@ Le contexte réglementaire et immobilier complète le score : secteur PLU encadr
 
 Les résultats sont comparés à des chiffres publics : nombre d’annonces (AirDNA, Ville de Paris, Apur), part des logements au-delà de 90 et 120 nuits (presse spécialisée), commissions des conciergeries (Xerfi, sites des acteurs). La stabilité du classement est testée en faisant varier les poids et le taux d’acceptation des commerces.
 
-## État du projet (mercredi 16 décembre, 14 h)
+## État du projet (16 décembre 2026)
 
 | Étape | Notebook | Responsable | État | Sortie |
 | --- | --- | --- | --- | --- |
@@ -286,7 +286,8 @@ Les résultats sont comparés à des chiffres publics : nombre d’annonces (Air
 | Gold des logements | `04a` | B | fait, contrôlé | `gold/annonces_indicateurs` (poussée, avec transports ferrés, densité `nb_actifs_300m`, pharmacies et partenaires par type de commerce) |
 | Gold des zones (version 1) | `04b` | C | fait | `gold/zones` (1 770 zones, 4 notes + score) |
 | Marché, H1, H3 | `05a_marche_h1_h3` | A | fait | 4 figures |
-| H2, H4 | `05b`, `05c` | B, C | à faire | |
+| H2 — services, prix et note d'emplacement | `05b_services_h2` | B | exécuté et contrôlé localement ; à committer/pousser | 2 figures, conclusion, sensibilité avec chambres |
+| H4 — zones à prospecter | `05c` | C | à faire selon la répartition | |
 | Simulation des clients | `06a` | A | 3 clients et comparaison faits (A1 à A3), alignés sur `app/README.md` | `clients.py`, 3 figures |
 | Application | `app/` | D, A | page principale (D : carte, filtres, groupes) ; page « Statique » (A : 3 profils en lecture seule, score, 3 groupes et vue d'un groupe seul) | page principale sur `clean/annonces`, « Statique » sur le Gold |
 
@@ -296,6 +297,19 @@ Les résultats sont comparés à des chiffres publics : nombre d’annonces (Air
 - Toutes les colonnes du contrat sont présentes ; les colonnes de A sont identiques avant et après l'enrichissement.
 - Valeurs manquantes : seulement celles héritées de A (notes absentes pour les 13 321 logements sans avis, 1 492 `beds`), plus 7 `iris_code` et 123 `zone_cellule_id` en bordure de Paris.
 - **Corrigé :** `nb_stations_400m` comptait aussi les arrêts de bus (médiane de 17 à 400 m). `04a` ajoute `nb_stations_ferrees_400m` (médiane 2) et `distance_station_ferree_m` (médiane 208 m, maximum 2,3 km), à utiliser pour la note d'accès. Les tables clean de B et le Gold des logements sont poussés, `build/` est retiré du dépôt.
+
+### H2 — Services proches, prix et note d'emplacement (B)
+
+[Notebook exécuté](notebooks/05_analyses/05b_services_h2.ipynb) : 27 069 logements actifs avec prix publié ; 25 470 conservés sur un support commun de 107 strates arrondissement × capacité (1 599 exclus faute de support). Quartiles calculés à l'intérieur des strates, mêmes poids de strates pour les quatre groupes ; prix géométrique en indice, car la devise reste à confirmer.
+
+| Comparaison Q4 / Q1 | Prix ajusté | Note d'emplacement (points sur 5) | Sensibilité avec chambres : prix / note |
+| --- | ---: | ---: | --- |
+| Plus de commerces alimentaires et pharmacies à 300 m | −3,23 % | −0,008 | −2,84 % / −0,007 |
+| Transport ferré plus proche | +0,79 % | −0,002 | +1,67 % / −0,004 |
+
+Le contrôle supplémentaire des chambres porte sur 22 380 annonces et 133 strates. **H2 n'est pas soutenue comme affirmation générale** : aucune prime systématique de prix et de note ne ressort de ces comparaisons. Il s'agit d'associations descriptives, sans effet causal ni conclusion de significativité ; la capacité n'est pas la surface et les autres caractéristiques ne sont pas toutes contrôlées.
+
+Figures : [commerces](presentation/figures/h2_commerces_prix_note.png), [transport ferré](presentation/figures/h2_transports_prix_note.png). Les calculs Spark ont été reproduits indépendamment en pandas ; les figures ont été inspectées visuellement. Livrables locaux, pas encore commit/push dans cette étape. **Partie B prête localement :** [trois diapositives PDF](presentation/partie_b/partie_b_donnees_jointures_h2.pdf) et [guide oral/passation](presentation/partie_b/oral_et_passation.md), avec source régénérable. Restent relecture équipe, intégration au support collectif, répétition chronométrée et commit/push. Les sauvegardes `data/backups/` sont exclues de Git.
 
 ## Score selon le profil du client
 
@@ -359,8 +373,8 @@ Chaque tâche indique ce qu'elle lit, ce qu'elle produit et le critère qui perm
 | B1 | ✅ fait (A) — Tables clean et Gold poussées, `build/` retiré | – | tables sur la branche | lisibles sans relancer `03b` à `04a` | mer. 13 h |
 | B2 | ✅ fait (A) — Transports ferrés seuls et densité : `nb_stations_ferrees_400m`, `distance_station_ferree_m`, `nb_actifs_300m` | `clean/stations`, `clean/annonces` | `04a`, `gold/annonces_indicateurs` | médiane du ferré à 208 m, densité médiane 182 | mer. 15 h |
 | B3 | ✅ fait (A) — Ajouter les pharmacies aux commerces du quotidien (`nb_pharmacies_300m`) et les partenaires par type de commerce (`nb_cles_<type>_300m`) | `clean/points_interet` | `04a` | colonne présente, sans valeur manquante | mer. 17 h |
-| B4 | H2 : à taille et arrondissement égaux, les services proches augmentent-ils le prix ou la note d'emplacement ? | `gold/annonces_indicateurs` | `05b_services_h2.ipynb`, 1 ou 2 figures | conclusion écrite, avec la taille des écarts | jeu. 12 h |
-| B5 | Slides : architecture Raw → Clean → Gold et jointure spatiale par grille | – | 3 slides | relues | jeu. 17 h |
+| B4 | ✅ réalisé et vérifié localement — H2 : association entre services, prix et note, par arrondissement/capacité ; sensibilité avec chambres | `gold/annonces_indicateurs` | `05b_services_h2.ipynb`, 2 figures | exécution complète, calcul indépendant concordant, conclusion écrite ; reste commit/push et relecture équipe | jeu. 12 h |
+| B5 | ✅ préparé et vérifié localement — sources, pipeline, jointures par grille et résultat H2 | Gold et notebook H2 exécuté | `presentation/partie_b/` : PDF de 3 pages, oral et générateur | pages inspectées ; restent intégration au PDF collectif, répétition et commit/push | jeu. 17 h |
 
 ### C — Gold des zones et H4
 
