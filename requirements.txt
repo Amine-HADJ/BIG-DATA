@@ -12,10 +12,16 @@ pyarrow>=14,<20
 # Géométrie : quartiers et points géographiques
 shapely>=2.0,<3
 
-# Application, graphiques et cartes
-streamlit>=1.40,<2
+# Graphiques (notebooks) et application (cartes)
+matplotlib>=3.9,<4
+seaborn>=0.13,<1
 plotly>=5.24,<7
 pydeck>=0.9,<1
+streamlit>=1.40,<2
 
-# Notebooks dans VS Code
+# Notebooks (PyCharm / Jupyter)
 ipykernel>=6.29,<7
+notebook>=7,<8
+
+# Outils communs du projet (src/conciergerie), installés en mode éditable
+-e .

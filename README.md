@@ -4,7 +4,7 @@ Prototype d’aide à la décision pour les conciergeries de location de courte 
 
 Le projet est réalisé dans le cadre du Datathon CPE Lyon, avec une équipe de quatre personnes et un périmètre de réalisation de dix heures. **Spark est utilisé pour le nettoyage et les traitements de données.**
 
-> **État au 15 décembre 2026 :** les cinq sources sont téléchargées et contrôlées. L’environnement Python / Java / Spark fonctionne et le notebook charge 77 149 annonces Airbnb. Le nettoyage métier, la recherche de groupes et l’application restent à développer.
+> **État au 16 décembre 2026 :** dix sources sont téléchargées, versionnées et importées avec Spark (`notebooks/01_import`). Chaque source a son notebook d’exploration exécuté (`notebooks/02_exploration`). Les notebooks de nettoyage, de Gold et d’analyse sont prêts à remplir, l’application Streamlit affiche déjà la carte. La répartition du travail est dans [ORGANISATION.md](ORGANISATION.md) et l’approche retenue est décrite en fin de document : [Reformulation et approche proposée](#reformulation-et-approche-proposée).
 
 ## Besoin métier
 
@@ -75,9 +75,14 @@ Les fichiers bruts ont été acquis le **15 décembre 2026**. Les volumes ci-des
 | [Ville de Paris](https://opendata.paris.fr/explore/dataset/quartier_paris/) | `geography/quartiers_paris.geojson` | 80 quartiers | Quartiers administratifs ; ODbL |
 | [Apur — BDCOM](https://www.apur.org/fr/open-data-cartes/open-data/base-donnees-commerces-parisiens) | `commerce/bdcom_2023.geojson` | 60 845 enregistrements | Commerces parisiens, millésime 2023 ; ODbL |
 | [Île-de-France Mobilités](https://prim.iledefrance-mobilites.fr/fr/jeux-de-donnees/arrets-lignes) | `transport/arrets_lignes_idfm.csv` | 74 974 associations arrêt–ligne | Ensemble de l’Île-de-France ; ODbL |
-| [OpenStreetMap / Overpass](https://www.openstreetmap.org/copyright) | `services/osm_services_paris.json` | 63 920 éléments | Paris et marge périphérique ; ODbL |
+| [OpenStreetMap / Overpass](https://www.openstreetmap.org/copyright) | `services/osm_services_paris.json` | 63 922 éléments | Paris et marge périphérique ; ODbL |
+| [Ville de Paris — PLU](https://opendata.paris.fr/explore/dataset/plub_hebtour/) | `geography/plu_hebergements_touristiques.geojson` | 12 polygones | Secteur d’encadrement des hébergements touristiques ; ODbL |
+| [INSEE — contours IRIS](https://public.opendatasoft.com/explore/dataset/georef-france-iris/) | `geography/iris_paris.geojson` | 992 IRIS | Paris ; Licence Ouverte |
+| [ADEME — DPE logements existants](https://data.ademe.fr/datasets/dpe03existant) | `dpe/dpe_logements_paris.csv` | 874 781 DPE | Paris, juillet 2021 à décembre 2026 ; Licence Ouverte |
+| [DVF géolocalisées](https://files.data.gouv.fr/geo-dvf/latest/csv/) | `dvf/dvf_75_2021.csv.gz` … `dvf_75_2025.csv.gz` | 420 058 lignes | Paris, 2021 à 2025 ; Licence Ouverte |
+| [INSEE — logement 2022 par IRIS](https://www.insee.fr/fr/statistiques/8647012) | `insee/base-ic-logement-2022.CSV` | 992 IRIS parisiens | Recensement 2022 ; Licence Ouverte |
 
-Le total téléchargé est d’environ **125 Mo**. Les fichiers bruts sont exclus de Git ; le manifeste reste versionnable.
+Le total téléchargé est d’environ **300 Mo** (57 Mo une fois en Parquet). Les fichiers bruts et le Parquet brut sont versionnés dans Git pour que toute l’équipe parte des mêmes données ; aucun fichier ne dépasse la limite de 100 Mo de GitHub. Les cinq dernières sources sont téléchargées par `scripts/download_extra_datasets.py`.
 
 - [Manifeste des sources](data/raw/sources.json) : URL exactes, dates, licences, métadonnées, requêtes et empreintes SHA-256.
 - [Contrôles des données](data/checks.json) : comptages et couverture des champs utilisés par le projet.
@@ -142,9 +147,9 @@ Les groupes dépendront de la recherche utilisateur ; ils ne correspondent pas �
 
 ### Prérequis
 
-- **Python 3.12** : environnement utilisé et lecture Spark vérifiée avec Python 3.12.14.
-- **JDK 17** : nécessaire au démarrage de Spark dans la configuration retenue.
-- **VS Code**, avec les extensions Python et Jupyter pour exécuter le notebook.
+- **Python 3.12** : PySpark 3.5.2 ne fonctionne pas avec Python 3.13 ou 3.14.
+- **JDK 17 ou 21** : Spark 3.5 ne démarre pas avec les versions plus récentes (`brew install openjdk@21`). Le paquet `conciergerie` choisit automatiquement Java 17 ou 21.
+- **PyCharm** (interpréteur `.venv/bin/python`) ou VS Code avec les extensions Python et Jupyter.
 - Accès réseau pour installer les dépendances et acquérir les sources publiques.
 
 Depuis la racine du dépôt, vérifier que `python3` désigne la version attendue, puis créer l’environnement si nécessaire :
@@ -163,8 +168,11 @@ Les dépendances et contraintes de version sont déclarées dans [requirements.t
 
 ```bash
 python scripts/download_datasets.py
+python scripts/download_extra_datasets.py
 python scripts/check_datasets.py
 ```
+
+Les données étant versionnées, cette étape n’est utile que pour rafraîchir les sources. `download_extra_datasets.py` accepte des noms de sources (`plu iris dvf insee dpe`) pour n’en télécharger qu’une partie.
 
 Le téléchargement peut prendre plusieurs minutes. Le script réutilise un fichier existant lorsque son empreinte correspond au manifeste et refuse d’écraser un fichier non reconnu. Il vérifie les certificats HTTPS et conserve les données brutes sans nettoyage métier.
 
@@ -172,47 +180,42 @@ Le téléchargement peut prendre plusieurs minutes. Le script réutilise un fich
 
 Si le dépôt contient un manifeste mais pas les fichiers associés, le script signale une incohérence. Pour une nouvelle acquisition, archiver le manifeste précédent hors de `data/raw/sources.json` avant de relancer ; les sources étant évolutives, les nouveaux fichiers peuvent différer de l’acquisition décrite ici. Ne pas supprimer un manifeste pour masquer une empreinte différente sans en examiner la cause.
 
-### Exécuter le notebook
+### Exécuter les notebooks
 
-Ouvrir [Projet.ipynb](Projet.ipynb), sélectionner le noyau `.venv` du projet et exécuter les cellules dans l’ordre depuis la racine du dépôt.
+Ouvrir les notebooks de `notebooks/` dans l’ordre des numéros avec l’interpréteur `.venv`. Tous démarrent Spark avec le paquet local `conciergerie` (`src/conciergerie`, installé par `requirements.txt`) :
 
-La configuration actuelle du notebook :
+- `creer_session_spark()` sélectionne Java 17 ou 21, utilise le Python de l’environnement pour les workers et démarre Spark en `local[*]`, avec 8 Go de mémoire driver et 8 partitions de shuffle ;
+- les chemins (`RAW_DIR`, `PARQUET_DIR`, `CLEAN_DIR`, `GOLD_DIR`, `FIGURES_DIR`) sont calculés depuis la racine du dépôt, quel que soit le dossier d’exécution.
 
-- sélectionne Java 17 avec `/usr/libexec/java_home`, spécifique à macOS ;
-- importe `setuptools` avant les composants Spark utilisant `distutils` ;
-- utilise le Python du noyau pour les workers ;
-- démarre Spark en `local[4]`, avec 4 Go de mémoire driver et 8 partitions de shuffle ;
-- vérifie les chemins, puis lit les annonces avec `header`, `multiLine` et `FAILFAST`.
+`01_import_donnees.ipynb` lit les dix sources et les écrit dans `data/raw_parquet/` (environ 1 minute). Les contrôles attendus sont 77 149 annonces, 60 845 commerces, 63 922 éléments OSM, 74 974 associations arrêt–ligne, 874 781 DPE et 420 058 lignes DVF.
 
-Le contrôle de lecture attendu pour les fichiers acquis est **77 149 annonces**. Il ne garantit pas encore leur éligibilité aux recherches métier.
-
-Après une modification de Java ou des paramètres de démarrage de Spark, redémarrer le noyau avant de réexécuter le notebook. Aucune commande de lancement d’application n’est fournie à ce stade : l’interface n’est pas encore implémentée.
+L’application se lance depuis la racine avec `streamlit run app/app.py`.
 
 ## Organisation du dépôt
 
 ```text
 .
 ├── README.md
-├── LICENSE
+├── ORGANISATION.md            # Rôles, contrats des tables Gold, planning
 ├── requirements.txt
-├── Projet.ipynb
-├── scripts/
-│   ├── download_datasets.py
-│   └── check_datasets.py
+├── pyproject.toml
+├── app/app.py                 # Application Streamlit (carte + recommandation)
+├── src/conciergerie/          # Chemins et session Spark communs
+├── scripts/                   # Téléchargement et contrôle des sources
+├── notebooks/
+│   ├── 01_import/             # Import des dix sources
+│   ├── 02_exploration/        # Une exploration par source, avec constats
+│   ├── 03_nettoyage/          # RAW -> CLEAN
+│   ├── 04_gold/               # Jointures spatiales et scores par zone
+│   └── 05_analyses/           # Insights et graphiques
+├── presentation/figures/      # Graphiques exportés
 └── data/
     ├── checks.json
-    ├── raw/
-    │   ├── sources.json
-    │   ├── airbnb/
-    │   ├── commerce/
-    │   ├── geography/
-    │   ├── services/
-    │   └── transport/
-    ├── clean/                 # Réservé aux sorties du nettoyage
-    └── gold/                  # Réservé aux données préparées pour le service
+    ├── raw/                   # Sources et manifeste sources.json
+    ├── raw_parquet/           # Sources en Parquet (notebook 01)
+    ├── clean/                 # Sorties du nettoyage (hors Git)
+    └── gold/                  # Tables finales (hors Git)
 ```
-
-Les répertoires `clean` et `gold` sont créés par le notebook mais ne contiennent pas encore de résultats sauvegardés. Le sujet pédagogique est également conservé à la racine du dépôt.
 
 ## Prochaines étapes et critères de validation
 
@@ -227,4 +230,38 @@ Les vérifications métier devront couvrir les identifiants uniques, les convers
 
 ## Licences
 
-Le code du dépôt est distribué sous [licence MIT](LICENSE). Cette licence ne remplace pas celles des datasets. Les attributions et conditions propres à Inside Airbnb, à la Ville de Paris, à l’Apur, à Île-de-France Mobilités et à OpenStreetMap doivent être conservées lors de la réutilisation et de la diffusion des données.
+Les attributions et conditions propres à Inside Airbnb, à la Ville de Paris, à l’Apur, à Île-de-France Mobilités, à OpenStreetMap, à l’ADEME, à la DGFiP (DVF) et à l’INSEE doivent être conservées lors de la réutilisation et de la diffusion des données.
+
+## Reformulation et approche proposée
+
+La recherche exacte de groupes de X logements est coûteuse (combinatoire) et ne produit pas d’analyse. Nous proposons de la garder comme fonctionnalité de l’application, mais de centrer le projet sur une question plus large : **où une conciergerie doit-elle s’implanter à Paris ?**
+
+### Score d’opportunité par zone
+
+Chaque zone (80 quartiers et grille de cellules de 250 m) reçoit un score construit sur quatre piliers, chacun ramené en rang centile de 0 à 100, puis pondéré (poids réglables dans l’application) :
+
+| Pilier | Ce que l’on mesure | Sources |
+| --- | --- | --- |
+| Marché et prospects | Logements entiers actifs, hôtes qui n’ont qu’un logement, revenu avec et sans la règle des 90 nuits, commission à 20 % ou 25 % | Inside Airbnb |
+| Commerces partenaires | Commerces pouvant garder des clés ou des bagages, laveries et pressings ; hypothèse : **10 % acceptent** | Apur, OSM |
+| Accès et services | Distance au métro, RER et tram, commerces alimentaires et pharmacies à pied | IDFM, OSM, Apur |
+| Densité | Logements actifs au km² : une équipe de ménage est plus rentable quand les logements sont proches | Inside Airbnb, quartiers, IRIS |
+
+Le contexte réglementaire et immobilier complète le score : secteur PLU encadré, part de passoires énergétiques (DPE F et G, loi Le Meur), prix au m² et rendement brut pour le propriétaire (DVF), part de résidences secondaires (INSEE).
+
+### Méthode
+
+- Jointure spatiale par identifiant de cellule (latitude et longitude arrondies) sur les 9 cellules voisines, puis distance haversine avec les fonctions Spark : pas de produit cartésien ni d’UDF Python.
+- Prix et revenus manquants (43,6 % des annonces) complétés par la médiane des logements comparables du même quartier, avec une colonne qui le signale.
+- Recommandation dans l’application : filtres saisis, score pondéré, puis groupes de X logements construits de façon gloutonne dans un rayon d’au moins 300 m (les positions Airbnb sont floutées).
+
+### Hypothèses à vérifier
+
+1. Les prospects (hôtes à un seul logement) sont concentrés dans le nord-est : 79 % des hôtes à Ménilmontant contre 34 % à l’Élysée.
+2. À taille et arrondissement égaux, les services proches augmentent le prix ou la note d’emplacement.
+3. La règle des 90 nuits redistribue le marché : 53 % des logements actifs la dépassent aujourd’hui.
+4. Certaines zones ont beaucoup de prospects mais peu de partenaires : c’est là qu’une conciergerie apporte le plus.
+
+### Validation
+
+Les résultats sont comparés à des chiffres publics : nombre d’annonces (AirDNA, Ville de Paris, Apur), part des logements au-delà de 90 et 120 nuits (presse spécialisée), commissions des conciergeries (Xerfi, sites des acteurs). La stabilité du classement est testée en faisant varier les poids et le taux d’acceptation des commerces.

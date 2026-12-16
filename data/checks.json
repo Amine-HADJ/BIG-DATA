@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-12-15T17:53:54.629297+00:00",
+  "checked_at_utc": "2026-12-16T00:34:38.900759+00:00",
   "checks": {
     "airbnb": {
       "record_count": 77149,
@@ -164,7 +164,7 @@
       "limit": "Rows are stop-line associations; stop IDs may still represent platforms rather than unique stations."
     },
     "osm": {
-      "element_count": 63920,
+      "element_count": 63922,
       "explicitly_tagged_luggage_element_count": 31,
       "luggage_elements": [
         {

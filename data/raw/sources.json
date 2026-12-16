@@ -1,5 +1,5 @@
 {
-  "created_at_utc": "2026-12-15T17:50:33.232808+00:00",
+  "created_at_utc": "2026-12-16T00:31:41.008757+00:00",
   "datasets": {
     "airbnb_listings": {
       "status": "downloaded",
@@ -7,7 +7,7 @@
       "url": "https://data.insideairbnb.com/france/ile-de-france/paris/2026-09-16/data/listings.csv.gz",
       "source_page": "https://insideairbnb.com/get-the-data/",
       "license": "CC BY 4.0",
-      "downloaded_at_utc": "2026-12-15T17:51:26.827438+00:00",
+      "downloaded_at_utc": "2026-12-16T00:32:03.975836+00:00",
       "bytes": 40346610,
       "sha256": "3285e5096c1869a684d5e65eb38526f07aa16bdc41cd76686feba8a2b78bd019",
       "snapshot_date": "2026-09-16",
@@ -111,7 +111,7 @@
       "url": "https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/quartier_paris/exports/geojson?limit=-1",
       "source_page": "https://opendata.paris.fr/explore/dataset/quartier_paris/",
       "license": "ODbL",
-      "downloaded_at_utc": "2026-12-15T17:51:27.678289+00:00",
+      "downloaded_at_utc": "2026-12-16T00:32:06.880939+00:00",
       "bytes": 354392,
       "sha256": "fdb5451540b9183a04742b58e426b5d4ae2cba1d3b4885b101f575b15d092363",
       "record_count": 80,
@@ -351,9 +351,9 @@
       "url": "https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/arrets-lignes/exports/csv?limit=-1&use_labels=false&delimiter=%3B",
       "source_page": "https://prim.iledefrance-mobilites.fr/fr/jeux-de-donnees/arrets-lignes",
       "license": "ODbL",
-      "downloaded_at_utc": "2026-12-15T17:51:36.541203+00:00",
+      "downloaded_at_utc": "2026-12-16T00:32:21.658189+00:00",
       "bytes": 14351185,
-      "sha256": "c9f743dee16917cbe4fd8072336e3ebef162552866d0083dffd4708671fcc412",
+      "sha256": "752309c6f00c6700e945bc13e93d992a2eb33f5ac498207df8331c7566c96121",
       "scope": "Ile-de-France; filter Paris and its surroundings in Spark",
       "grain": "stop-line association, NOT one unique station per row",
       "metadata": {
@@ -627,7 +627,7 @@
       "url": "https://carto2.apur.org/apur/rest/services/BDCOM/bdcom2023/MapServer/0/query",
       "source_page": "https://www.apur.org/fr/open-data-cartes/open-data/base-donnees-commerces-parisiens",
       "license": "ODbL",
-      "downloaded_at_utc": "2026-12-15T17:52:29.029278+00:00",
+      "downloaded_at_utc": "2026-12-16T00:33:06.652621+00:00",
       "bytes": 46654222,
       "sha256": "32babd692a72532cbe828d979ed10b0c80816a53966b05a5fb4fab51d0827dba",
       "record_count": 60845,
@@ -1319,79 +1319,15 @@
                     "type": "algorithmic",
                     "algorithm": "esriCIELabAlgorithm",
                     "fromColor": [
-                      204,
-                      214,
-                      252,
-                      255
-                    ],
-                    "toColor": [
-                      204,
-                      214,
-                      252,
-                      255
-                    ]
-                  },
-                  {
-                    "type": "algorithmic",
-                    "algorithm": "esriCIELabAlgorithm",
-                    "fromColor": [
-                      189,
-                      252,
-                      184,
-                      255
-                    ],
-                    "toColor": [
-                      189,
-                      252,
-                      184,
-                      255
-                    ]
-                  },
-                  {
-                    "type": "algorithmic",
-                    "algorithm": "esriCIELabAlgorithm",
-                    "fromColor": [
-                      252,
-                      209,
-                      182,
-                      255
-                    ],
-                    "toColor": [
-                      252,
-                      209,
-                      182,
-                      255
-                    ]
-                  },
-                  {
-                    "type": "algorithmic",
-                    "algorithm": "esriCIELabAlgorithm",
-                    "fromColor": [
-                      252,
-                      184,
-                      252,
-                      255
-                    ],
-                    "toColor": [
-                      252,
-                      184,
-                      252,
-                      255
-                    ]
-                  },
-                  {
-                    "type": "algorithmic",
-                    "algorithm": "esriCIELabAlgorithm",
-                    "fromColor": [
+                      230,
                       182,
                       252,
-                      244,
                       255
                     ],
                     "toColor": [
+                      230,
                       182,
                       252,
-                      244,
                       255
                     ]
                   },
@@ -1399,47 +1335,15 @@
                     "type": "algorithmic",
                     "algorithm": "esriCIELabAlgorithm",
                     "fromColor": [
+                      188,
                       252,
-                      250,
-                      182,
-                      255
-                    ],
-                    "toColor": [
-                      252,
-                      250,
-                      182,
-                      255
-                    ]
-                  },
-                  {
-                    "type": "algorithmic",
-                    "algorithm": "esriCIELabAlgorithm",
-                    "fromColor": [
-                      252,
-                      184,
-                      199,
-                      255
-                    ],
-                    "toColor": [
-                      252,
-                      184,
-                      199,
-                      255
-                    ]
-                  },
-                  {
-                    "type": "algorithmic",
-                    "algorithm": "esriCIELabAlgorithm",
-                    "fromColor": [
-                      184,
                       179,
-                      252,
                       255
                     ],
                     "toColor": [
-                      184,
+                      188,
+                      252,
                       179,
-                      252,
                       255
                     ]
                   },
@@ -1447,79 +1351,15 @@
                     "type": "algorithmic",
                     "algorithm": "esriCIELabAlgorithm",
                     "fromColor": [
-                      225,
-                      252,
-                      212,
-                      255
-                    ],
-                    "toColor": [
-                      225,
-                      252,
-                      212,
-                      255
-                    ]
-                  },
-                  {
-                    "type": "algorithmic",
-                    "algorithm": "esriCIELabAlgorithm",
-                    "fromColor": [
-                      252,
-                      215,
-                      240,
-                      255
-                    ],
-                    "toColor": [
-                      252,
-                      215,
-                      240,
-                      255
-                    ]
-                  },
-                  {
-                    "type": "algorithmic",
-                    "algorithm": "esriCIELabAlgorithm",
-                    "fromColor": [
-                      215,
-                      244,
-                      252,
-                      255
-                    ],
-                    "toColor": [
-                      215,
-                      244,
-                      252,
-                      255
-                    ]
-                  },
-                  {
-                    "type": "algorithmic",
-                    "algorithm": "esriCIELabAlgorithm",
-                    "fromColor": [
-                      252,
-                      242,
-                      215,
-                      255
-                    ],
-                    "toColor": [
-                      252,
-                      242,
-                      215,
-                      255
-                    ]
-                  },
-                  {
-                    "type": "algorithmic",
-                    "algorithm": "esriCIELabAlgorithm",
-                    "fromColor": [
-                      179,
                       252,
                       210,
+                      179,
                       255
                     ],
                     "toColor": [
-                      179,
                       252,
                       210,
+                      179,
                       255
                     ]
                   },
@@ -1527,63 +1367,15 @@
                     "type": "algorithmic",
                     "algorithm": "esriCIELabAlgorithm",
                     "fromColor": [
-                      252,
-                      182,
-                      228,
-                      255
-                    ],
-                    "toColor": [
-                      252,
-                      182,
-                      228,
-                      255
-                    ]
-                  },
-                  {
-                    "type": "algorithmic",
-                    "algorithm": "esriCIELabAlgorithm",
-                    "fromColor": [
-                      214,
-                      197,
-                      252,
-                      255
-                    ],
-                    "toColor": [
-                      214,
-                      197,
-                      252,
-                      255
-                    ]
-                  },
-                  {
-                    "type": "algorithmic",
-                    "algorithm": "esriCIELabAlgorithm",
-                    "fromColor": [
-                      252,
-                      212,
-                      213,
-                      255
-                    ],
-                    "toColor": [
-                      252,
-                      212,
-                      213,
-                      255
-                    ]
-                  },
-                  {
-                    "type": "algorithmic",
-                    "algorithm": "esriCIELabAlgorithm",
-                    "fromColor": [
-                      252,
-                      231,
                       184,
+                      240,
+                      252,
                       255
                     ],
                     "toColor": [
-                      252,
-                      231,
                       184,
+                      240,
+                      252,
                       255
                     ]
                   },
@@ -1591,15 +1383,15 @@
                     "type": "algorithmic",
                     "algorithm": "esriCIELabAlgorithm",
                     "fromColor": [
-                      217,
-                      182,
                       252,
+                      197,
+                      217,
                       255
                     ],
                     "toColor": [
-                      217,
-                      182,
                       252,
+                      197,
+                      217,
                       255
                     ]
                   },
@@ -1607,13 +1399,29 @@
                     "type": "algorithmic",
                     "algorithm": "esriCIELabAlgorithm",
                     "fromColor": [
-                      246,
+                      252,
+                      251,
+                      179,
+                      255
+                    ],
+                    "toColor": [
+                      252,
+                      251,
+                      179,
+                      255
+                    ]
+                  },
+                  {
+                    "type": "algorithmic",
+                    "algorithm": "esriCIELabAlgorithm",
+                    "fromColor": [
+                      202,
                       207,
                       252,
                       255
                     ],
                     "toColor": [
-                      246,
+                      202,
                       207,
                       252,
                       255
@@ -1623,15 +1431,111 @@
                     "type": "algorithmic",
                     "algorithm": "esriCIELabAlgorithm",
                     "fromColor": [
-                      216,
+                      202,
                       252,
-                      187,
+                      226,
                       255
                     ],
                     "toColor": [
-                      216,
+                      202,
                       252,
-                      187,
+                      226,
+                      255
+                    ]
+                  },
+                  {
+                    "type": "algorithmic",
+                    "algorithm": "esriCIELabAlgorithm",
+                    "fromColor": [
+                      245,
+                      252,
+                      212,
+                      255
+                    ],
+                    "toColor": [
+                      245,
+                      252,
+                      212,
+                      255
+                    ]
+                  },
+                  {
+                    "type": "algorithmic",
+                    "algorithm": "esriCIELabAlgorithm",
+                    "fromColor": [
+                      184,
+                      182,
+                      252,
+                      255
+                    ],
+                    "toColor": [
+                      184,
+                      182,
+                      252,
+                      255
+                    ]
+                  },
+                  {
+                    "type": "algorithmic",
+                    "algorithm": "esriCIELabAlgorithm",
+                    "fromColor": [
+                      244,
+                      212,
+                      252,
+                      255
+                    ],
+                    "toColor": [
+                      244,
+                      212,
+                      252,
+                      255
+                    ]
+                  },
+                  {
+                    "type": "algorithmic",
+                    "algorithm": "esriCIELabAlgorithm",
+                    "fromColor": [
+                      252,
+                      188,
+                      182,
+                      255
+                    ],
+                    "toColor": [
+                      252,
+                      188,
+                      182,
+                      255
+                    ]
+                  },
+                  {
+                    "type": "algorithmic",
+                    "algorithm": "esriCIELabAlgorithm",
+                    "fromColor": [
+                      211,
+                      252,
+                      202,
+                      255
+                    ],
+                    "toColor": [
+                      211,
+                      252,
+                      202,
+                      255
+                    ]
+                  },
+                  {
+                    "type": "algorithmic",
+                    "algorithm": "esriCIELabAlgorithm",
+                    "fromColor": [
+                      210,
+                      227,
+                      252,
+                      255
+                    ],
+                    "toColor": [
+                      210,
+                      227,
+                      252,
                       255
                     ]
                   },
@@ -1640,30 +1544,14 @@
                     "algorithm": "esriCIELabAlgorithm",
                     "fromColor": [
                       182,
-                      228,
                       252,
+                      244,
                       255
                     ],
                     "toColor": [
                       182,
-                      228,
                       252,
-                      255
-                    ]
-                  },
-                  {
-                    "type": "algorithmic",
-                    "algorithm": "esriCIELabAlgorithm",
-                    "fromColor": [
-                      182,
-                      201,
-                      252,
-                      255
-                    ],
-                    "toColor": [
-                      182,
-                      201,
-                      252,
+                      244,
                       255
                     ]
                   },
@@ -1673,13 +1561,125 @@
                     "fromColor": [
                       252,
                       184,
-                      179,
+                      233,
                       255
                     ],
                     "toColor": [
                       252,
                       184,
+                      233,
+                      255
+                    ]
+                  },
+                  {
+                    "type": "algorithmic",
+                    "algorithm": "esriCIELabAlgorithm",
+                    "fromColor": [
+                      252,
+                      217,
+                      210,
+                      255
+                    ],
+                    "toColor": [
+                      252,
+                      217,
+                      210,
+                      255
+                    ]
+                  },
+                  {
+                    "type": "algorithmic",
+                    "algorithm": "esriCIELabAlgorithm",
+                    "fromColor": [
+                      252,
+                      237,
+                      199,
+                      255
+                    ],
+                    "toColor": [
+                      252,
+                      237,
+                      199,
+                      255
+                    ]
+                  },
+                  {
+                    "type": "algorithmic",
+                    "algorithm": "esriCIELabAlgorithm",
+                    "fromColor": [
+                      215,
+                      252,
+                      249,
+                      255
+                    ],
+                    "toColor": [
+                      215,
+                      252,
+                      249,
+                      255
+                    ]
+                  },
+                  {
+                    "type": "algorithmic",
+                    "algorithm": "esriCIELabAlgorithm",
+                    "fromColor": [
+                      224,
+                      252,
+                      182,
+                      255
+                    ],
+                    "toColor": [
+                      224,
+                      252,
+                      182,
+                      255
+                    ]
+                  },
+                  {
+                    "type": "algorithmic",
+                    "algorithm": "esriCIELabAlgorithm",
+                    "fromColor": [
+                      252,
+                      182,
+                      194,
+                      255
+                    ],
+                    "toColor": [
+                      252,
+                      182,
+                      194,
+                      255
+                    ]
+                  },
+                  {
+                    "type": "algorithmic",
+                    "algorithm": "esriCIELabAlgorithm",
+                    "fromColor": [
+                      252,
+                      238,
                       179,
+                      255
+                    ],
+                    "toColor": [
+                      252,
+                      238,
+                      179,
+                      255
+                    ]
+                  },
+                  {
+                    "type": "algorithmic",
+                    "algorithm": "esriCIELabAlgorithm",
+                    "fromColor": [
+                      221,
+                      199,
+                      252,
+                      255
+                    ],
+                    "toColor": [
+                      221,
+                      199,
+                      252,
                       255
                     ]
                   }
@@ -3833,42 +3833,96 @@
       "url": "https://overpass-api.de/api/interpreter",
       "source_page": "https://www.openstreetmap.org/copyright",
       "license": "ODbL",
-      "downloaded_at_utc": "2026-12-15T17:53:28.359382+00:00",
-      "bytes": 23490971,
-      "sha256": "c90e7ab54c81ede416df468cb199368e186f4c35ca919e03c3f9019dcc49c203",
-      "record_count": 63920,
+      "downloaded_at_utc": "2026-12-16T00:34:33.801538+00:00",
+      "bytes": 23493886,
+      "sha256": "6968e21ec54f5ab18d4fea2338bca29accd02c1971d6101467030c0110c7ecd3",
+      "record_count": 63922,
       "query": "[out:json][timeout:150];\n    (\n      nwr[\"shop\"](48.80,2.20,48.92,2.49);\n      nwr[\"amenity\"~\"^(restaurant|cafe|fast_food|bar|pub|pharmacy|left_luggage|luggage_locker)$\"](48.80,2.20,48.92,2.49);\n      nwr[\"luggage_storage\"=\"yes\"](48.80,2.20,48.92,2.49);\n      nwr[\"shop\"=\"laundry\"](48.80,2.20,48.92,2.49);\n    );\n    out center tags;",
       "bbox": "48.80,2.20,48.92,2.49",
-      "osm_timestamp": "2026-12-15T17:52:06Z",
+      "osm_timestamp": "2026-12-16T00:32:06Z",
       "note": "OSM coverage is incomplete. Luggage service must be explicitly tagged; ordinary shops are not luggage partners."
+    },
+    "paris_plu_hebergements_touristiques": {
+      "status": "downloaded",
+      "downloaded_at_utc": "2026-12-16T00:45:19.283846+00:00",
+      "path": "data/raw/geography/plu_hebergements_touristiques.geojson",
+      "url": "https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/plub_hebtour/exports/geojson",
+      "license": "ODbL",
+      "record_count": 12,
+      "source_page": "https://www.data.gouv.fr/datasets/plu-bioclimatique-secteur-dencadrement-des-hebergements-touristiques-emprise"
+    },
+    "iris_paris": {
+      "status": "downloaded",
+      "downloaded_at_utc": "2026-12-16T00:45:20.698824+00:00",
+      "path": "data/raw/geography/iris_paris.geojson",
+      "url": "https://public.opendatasoft.com/api/explore/v2.1/catalog/datasets/georef-france-iris/exports/geojson?where=dep_code%3D%2775%27",
+      "license": "Licence Ouverte / Etalab (IGN, INSEE)",
+      "record_count": 992
+    },
+    "dvf_paris": {
+      "status": "downloaded",
+      "downloaded_at_utc": "2026-12-16T00:45:28.570329+00:00",
+      "files": [
+        {
+          "year": 2021,
+          "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2021/departements/75.csv.gz",
+          "path": "data/raw/dvf/dvf_75_2021.csv.gz"
+        },
+        {
+          "year": 2022,
+          "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2022/departements/75.csv.gz",
+          "path": "data/raw/dvf/dvf_75_2022.csv.gz"
+        },
+        {
+          "year": 2023,
+          "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2023/departements/75.csv.gz",
+          "path": "data/raw/dvf/dvf_75_2023.csv.gz"
+        },
+        {
+          "year": 2024,
+          "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2024/departements/75.csv.gz",
+          "path": "data/raw/dvf/dvf_75_2024.csv.gz"
+        },
+        {
+          "year": 2025,
+          "url": "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/75.csv.gz",
+          "path": "data/raw/dvf/dvf_75_2025.csv.gz"
+        }
+      ],
+      "license": "Licence Ouverte / Etalab",
+      "source_page": "https://www.data.gouv.fr/datasets/demandes-de-valeurs-foncieres-geolocalisees/"
+    },
+    "insee_logement_iris_2022": {
+      "status": "downloaded",
+      "downloaded_at_utc": "2026-12-16T00:45:45.390048+00:00",
+      "path": "data/raw/insee/",
+      "url": "https://www.insee.fr/fr/statistiques/fichier/8647012/base-ic-logement-2022_csv.zip",
+      "license": "Licence Ouverte / Etalab",
+      "source_page": "https://www.insee.fr/fr/statistiques/8647012"
+    },
+    "ademe_dpe_paris": {
+      "status": "downloaded",
+      "downloaded_at_utc": "2026-12-16T00:57:07.977450+00:00",
+      "path": "data/raw/dpe/dpe_logements_paris.csv",
+      "record_count": 874781,
+      "url": "https://data.ademe.fr/datasets/dpe03existant",
+      "license": "Licence Ouverte / Etalab",
+      "scope": "Département 75, DPE logements existants depuis juillet 2021",
+      "columns": [
+        "numero_dpe",
+        "date_etablissement_dpe",
+        "etiquette_dpe",
+        "etiquette_ges",
+        "type_batiment",
+        "periode_construction",
+        "annee_construction",
+        "surface_habitable_logement",
+        "conso_5_usages_par_m2_ep",
+        "code_postal_ban",
+        "code_insee_ban",
+        "_geopoint"
+      ]
     }
   },
-  "purpose": "Paris concierge Datathon: raw sources, no cleaning or revenue claims",
-  "errors": [
-    {
-      "job": "airbnb",
-      "at_utc": "2026-12-15T17:50:39.681803+00:00",
-      "error": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1129)>"
-    },
-    {
-      "job": "quartiers",
-      "at_utc": "2026-12-15T17:50:46.197037+00:00",
-      "error": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1129)>"
-    },
-    {
-      "job": "transport",
-      "at_utc": "2026-12-15T17:50:52.719442+00:00",
-      "error": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1129)>"
-    },
-    {
-      "job": "commerces",
-      "at_utc": "2026-12-15T17:50:59.307567+00:00",
-      "error": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1129)>"
-    },
-    {
-      "job": "osm",
-      "at_utc": "2026-12-15T17:51:12.266265+00:00",
-      "error": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1129)>"
-    }
-  ]
+  "purpose": "Paris concierge Datathon: raw sources, no cleaning or revenue claims"
 }

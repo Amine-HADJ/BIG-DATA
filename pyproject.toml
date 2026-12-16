@@ -1,0 +1,12 @@
+[project]
+name = "conciergerie"
+version = "0.1.0"
+description = "Datathon CPE Lyon : où implanter une conciergerie de location courte durée à Paris"
+requires-python = ">=3.12,<3.13"
+
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
