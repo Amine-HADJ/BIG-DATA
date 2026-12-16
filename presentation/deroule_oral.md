@@ -7,7 +7,7 @@
 | 1 | **Simon** | Introduction : client, problème, enjeux et objectif | 1 min 15 | 00:00 - 01:15 |
 | 2 | **Amine** | Choix des bases de données et complémentarité | 1 min 15 | 01:15 - 02:30 |
 | 3 | **Amine** | Pipeline, traitements, données gardées/écartées, difficultés | 2 min | 02:30 - 04:30 |
-| 4 | **Simon** | Hypothèses H1 à H4 et manière de les tester | 1 min 45 | 04:30 - 06:15 |
+| 4 | **Simon** | Hypothèses H1 à H3 et manière de les tester | 1 min 45 | 04:30 - 06:15 |
 | 5 | **Yassine** | Scoring, densité, groupes de logements et zones | 2 min 30 | 06:15 - 08:45 |
 | 6 | **Mehdi** | Démonstration : interfaces statique et dynamique | 3 min | 08:45 - 11:45 |
 | 7 | **Mehdi** | Interprétation : zones recommandées, critères explicatifs et limites | 1 min 45 | 11:45 - 13:30 |
@@ -35,7 +35,7 @@ Présenter les sources par **rôle métier**, sans énumérer toutes leurs colon
 | Décrire les services et partenaires possibles | APUR BDCOM + OSM | Référentiel de commerces complété par des services, consignes et horaires |
 | Mesurer l'accès | IDFM | Arrêts, modes et lignes ; distinction entre bus et ferré |
 | Définir les territoires | Quartiers, IRIS, PLU | Rattachement des annonces, statistiques et contexte géographique |
-| Décrire le marché et le parc | DPE, DVF, INSEE logement | Énergie, ventes immobilières, résidences secondaires et vacance, en contexte de zone |
+| Décrire le marché et le parc | DPE, DVF, INSEE logement | Énergie, ventes immobilières et résidences secondaires, en contexte de zone |
 
 Puis expliquer **Raw → Clean → Gold** :
 
@@ -59,7 +59,6 @@ Présenter les hypothèses comme des **questions à tester**, sans annoncer leur
 - **H1 :** les hôtes à une seule annonce sont-ils davantage présents au nord-est ? Le statut constitue un proxy de prospection, pas une preuve d'absence de conciergerie.
 - **H2 :** davantage de services ou un transport plus proche sont-ils associés à un prix ou une note plus élevés ? Comparaisons par arrondissement/capacité, puis contrôle des chambres.
 - **H3 :** comment un scénario plafonné à 90 nuits modifie-t-il les revenus estimés selon les secteurs ? Ne pas qualifier tous les logements dépassant ce seuil d'illégaux.
-- **H4 :** où trouve-t-on beaucoup de prospects potentiels et relativement peu de partenaires ? Présenter un résultat seulement si l'analyse est effectivement disponible.
 
 **Transition :** « Nous utilisons aussi ces indicateurs pour construire un classement adapté aux priorités de chaque conciergerie. Yassine va présenter ce calcul. »
 
@@ -72,7 +71,7 @@ Présenter les hypothèses comme des **questions à tester**, sans annoncer leur
 - Densité : autres logements actifs à moins de 300 m, pour représenter la proximité du portefeuille potentiel.
 - Zone : unité de comparaison ; groupe : exactement X logements autour d'un ancrage dans le rayon choisi.
 - Groupes gloutons : classement par score moyen, revenu cible avec tolérance lorsqu'il est activé, groupes sans logements communs. Pas de garantie d'optimum global.
-- Ne pas confondre le score historique de `gold/zones` avec le score personnalisé de l'application.
+- `gold/zones` ne contient pas de score : le seul score est celui de l'application, calculé par logement.
 
 **Transition :** « Mehdi va maintenant montrer comment ces choix se traduisent dans l'application, puis interpréter les recommandations. »
 
@@ -89,7 +88,7 @@ Présenter les hypothèses comme des **questions à tester**, sans annoncer leur
 - Sélectionner deux ou trois zones issues de la version finale, pas un classement ancien mémorisé.
 - Expliquer **quels indicateurs** portent leur score et **pour quel client** elles sont recommandées.
 - Dire « recommandée par notre modèle pour ce profil », plutôt que « meilleure zone réelle » ou « la plus prisée » : la demande et les contrats ne sont pas observés directement.
-- Mettre en perspective les hypothèses : H2 ne montre pas de prime systématique dans les comparaisons ; H1/H3/H4 seulement selon leurs résultats exécutés.
+- Mettre en perspective les hypothèses : H2 ne montre pas de prime systématique dans les comparaisons ; H1/H3 seulement selon leurs résultats exécutés.
 - Limites visibles : revenus estimés, partenaires non confirmés, positions approximatives, sources de millésimes différents.
 
 Prévoir une capture ou une vidéo de secours. Ne pas faire une visite de tous les filtres.

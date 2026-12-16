@@ -168,7 +168,7 @@ Les responsabilités de développement A/B/C/D restent inchangées. Ce déroulé
 | 1 | Introduction, problème, enjeux | Simon | 1 min 15 |
 | 2 | Choix des bases de données | Amine | 1 min 15 |
 | 3 | Pipeline, traitements, données gardées/écartées et problèmes rencontrés | Amine | 2 min |
-| 4 | Hypothèses H1 à H4 | Simon | 1 min 45 |
+| 4 | Hypothèses H1 à H3 | Simon | 1 min 45 |
 | 5 | Scoring, densité, groupes et zones | Yassine | 2 min 30 |
 | 6 | Démonstration : statique et dynamique | Mehdi | 3 min |
 | 7 | Interprétation des résultats et raisons des recommandations | Mehdi | 1 min 45 |
