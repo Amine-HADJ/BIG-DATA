@@ -1,0 +1,65 @@
+CONCIERGERIES PARIS : OBJECTIF, DONNÉES ET QUESTIONS
+Datathon Big Data, CPE Lyon, décembre 2026
+
+1. OÙ IMPLANTER UNE CONCIERGERIE À PARIS ?
+Croiser dix sources ouvertes avec Spark pour dire à une conciergerie de location
+courte durée où s'installer, avec qui travailler et ce qu'elle peut gagner.
+
+2. LE CLIENT
+- Ce qu'elle fait : gère les logements Airbnb de propriétaires (annonce, clés,
+  ménage, linge, messages) et garde 20 à 25 % des loyers.
+- Ce qui fait sa marge : des logements proches les uns des autres (plus de
+  ménages par heure) et un quartier agréable (meilleures notes).
+- Sa question : dans quelles zones construire un portefeuille dense, rentable,
+  bien desservi et conforme à la règle des 90 nuits ?
+
+3. NOTRE RÉPONSE : UN SCORE D'OPPORTUNITÉ PAR ZONE, 4 PILIERS
+- Marché et prospects : logements actifs, hôtes à un seul logement, revenus
+  avec et sans la règle des 90 nuits.
+- Commerces partenaires : boulangeries, supérettes, tabacs, cordonniers (clés,
+  bagages), laveries et pressings (linge). Hypothèse : 10 % acceptent.
+- Accès et services : métro, RER, tram, alimentation et pharmacies à pied.
+- Densité : logements actifs au km².
+- Contexte : règle des 90 nuits, DPE (loi Le Meur), secteur PLU, prix au m².
+
+4. LES DONNÉES : DIX SOURCES, ENVIRON 1 GO, LUES AVEC SPARK
+- Inside Airbnb (sept. 2026) ........ 77 149 annonces ....... marché, prospects
+- Apur, commerces ................... 60 845 commerces ...... partenaires
+- OpenStreetMap ..................... 63 922 lieux .......... services
+- IDFM, arrêts et lignes ............ 74 974 couples ........ accès
+- Quartiers et IRIS ................. 80 + 992 zones ........ unités d'analyse
+- PLU, secteur touristique .......... 12 polygones .......... réglementation
+- ADEME, DPE ........................ 874 781 DPE ........... réglementation
+- DVF 2021-2025 ..................... 420 058 lignes ........ rendement
+- INSEE logement 2022 ............... 992 IRIS .............. contexte
+
+5. COMMENT LES SOURCES SE RELIENT
+Chaque source nourrit un pilier ; tout se rejoint sur une grille de 250 m
+(jointure sur les 9 cellules voisines, sans produit cartésien).
+Score par quartier et par cellule : chaque pilier en rang centile 0-100, puis
+moyenne pondérée réglable.
+Sorties : carte interactive + recommandation selon les critères saisis
+(poids, commission, groupe de X logements).
+
+6. CE QUE L'ON CHERCHE : 4 HYPOTHÈSES
+H1. Les prospects (hôtes à un seul logement) sont dans le nord-est (18e-20e).
+H2. Les services proches font monter le prix ou la note d'emplacement.
+H3. La règle des 90 nuits redistribue le marché selon les zones.
+H4. Certaines zones ont beaucoup de prospects mais peu de partenaires.
+Validation : comparaison avec la presse (AirDNA, Ville de Paris, Apur, Xerfi)
+et test de sensibilité aux poids.
+
+7. PREMIERS CONSTATS
+- 36 285 logements entiers actifs, dont 20 933 chez un hôte à un seul logement.
+- 53 % dépassent 90 nuits par an (41 % dépassent 120).
+- Hôtes particuliers : 79 % à Ménilmontant contre 34 % à l'Élysée.
+- Environ 520 partenaires attendus sur 5 219 possibles (10 %), de 8 dans le 1er
+  à 50 dans le 18e.
+- Prix médian 226 € la nuit ; revenu médian d'un logement actif environ 22 600 €/an.
+
+8. ORGANISATION : RAW -> CLEAN -> GOLD, 4 RÔLES
+- A. Marché Airbnb : nettoyage des annonces, revenus, hôtes, licences.
+- B. Lieux et jointures : commerces, services, stations, voisinage.
+- C. Contexte et scores : DPE, DVF, INSEE, PLU, scores par zone, insights.
+- D. Application : carte interactive et recommandation.
+Les colonnes des tables Gold sont fixées dans ORGANISATION.md.
