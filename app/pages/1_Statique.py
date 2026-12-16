@@ -199,11 +199,18 @@ def couche(df, couleur, rayon_m, pixels, nom):
 
 
 if vue == "Tout Paris":
-    indicateurs = st.columns(3)
-    indicateurs[0].metric("Logements retenus", f"{len(notes):,}".replace(",", " "))
-    indicateurs[1].metric("Revenu mensuel médian", euros(notes.mesure_revenu.median()))
-    indicateurs[2].metric(f"Commission médiane ({COMMISSION:.0%})".replace("%", " %"),
-                          euros(notes.mesure_revenu.median() * COMMISSION))
+    # Médianes : un logement typique, indépendant de X. Totaux du groupe 1 : ils suivent X
+    indicateurs = st.columns(4)
+    indicateurs[0].metric("Logements retenus", f"{len(notes):,}".replace(",", " "),
+                          help="Logements qui passent les filtres du profil.")
+    indicateurs[1].metric("Revenu médian d'un logement", euros(notes.mesure_revenu.median()) + " / mois",
+                          help=f"Commission médiane : {euros(notes.mesure_revenu.median() * COMMISSION)} / mois. "
+                               "Ne dépend pas du nombre de logements du groupe.")
+    if groupes:
+        indicateurs[2].metric(f"Revenu total du groupe 1 ({nb_logements} logements)",
+                              euros(resume.revenu.iat[0]) + " / mois")
+        indicateurs[3].metric(f"Commission totale du groupe 1 ({COMMISSION:.0%})".replace("%", " %"),
+                              euros(resume.commission.iat[0]) + " / mois")
 
     gauche, droite = st.columns([1, 1])
     with gauche:
