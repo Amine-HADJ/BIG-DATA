@@ -139,19 +139,22 @@ Liste d'actions numérotées, dans l'ordre, pour chaque personne. Cocher au fur 
 3. Créer une fausse table `zones` de 10 lignes avec **exactement** les colonnes du contrat `gold/zones`.
 4. Écrire `recommander(zones, poids, taux, commission)` : recalcule `score_opportunite` avec les poids des curseurs et `partenaires_attendus` avec le taux, trie, renvoie le top 5.
 5. Afficher le top 5 (tableau) et colorer les zones sur la carte selon le score (`ColumnLayer` ou couleur par cellule).
+6. Filtres sur les logements dans la barre latérale, appliqués aux prospects avant les groupes et la liste « 10 logements à contacter » :
+   - **prioritaires :** arrondissement (multisélection), revenu annuel plafonné à 90 nuits (`st.slider` min-max sur `revenu_an_90_nuits`), statut de licence (`categorie_licence`, « numéro valide » coché par défaut), exclure les logements au-delà de 90 nuits (`depasse_90_nuits`), arrivée autonome (`arrivee_autonome`), chambres et lits minimum (`bedrooms`, `beds` ; un logement sans nombre de lits est exclu dès qu'un minimum est demandé), parking (`parking`) ;
+   - **bonus (jeudi si le temps le permet) :** commerce partenaire à moins de 300 m (`nb_partenaires_cles_300m > 0`), station à moins de X m (`distance_station_m`), capacité (`accommodates`), lave-linge (`lave_linge`), note minimale (`review_scores_rating`), DPE F-G de la zone (`pct_dpe_f_g`).
 
 **4 h – 6 h 30 : groupes et presse**
 
-6. Écrire `former_groupe(annonces, zone, X, rayon)` : prendre les prospects actifs de la zone, partir du plus rentable, ajouter le prospect le plus proche tant que la distance au premier est ≤ rayon, jusqu'à X logements (méthode gloutonne, distance haversine en numpy).
-7. Afficher « 10 logements à contacter » : identifiant, lien `https://www.airbnb.fr/rooms/<id>`, revenu estimé, commission, distance à la station.
-8. Section presse de `05a` : tableau « notre chiffre / chiffre public / source » pour le nombre d'annonces, la part > 90 nuits, la part > 120 nuits, les commissions (chiffres et sources dans `CONTEXTE.md` §2.9). `validation_presse.png` ou tableau en Markdown.
+7. Écrire `former_groupe(annonces, zone, X, rayon)` : prendre les prospects actifs de la zone, partir du plus rentable, ajouter le prospect le plus proche tant que la distance au premier est ≤ rayon, jusqu'à X logements (méthode gloutonne, distance haversine en numpy).
+8. Afficher « 10 logements à contacter » : identifiant, lien `https://www.airbnb.fr/rooms/<id>`, revenu estimé, commission, distance à la station.
+9. Section presse de `05a` : tableau « notre chiffre / chiffre public / source » pour le nombre d'annonces, la part > 90 nuits, la part > 120 nuits, les commissions (chiffres et sources dans `CONTEXTE.md` §2.9). `validation_presse.png` ou tableau en Markdown.
 
 **6 h 30 – 8 h : branchement et secours**
 
-9. Remplacer la fausse table par `gold/zones` et `gold/annonces_indicateurs` ; vérifier que les curseurs changent le classement.
-10. Mettre la sélection en cache (`st.cache_data`) pour que l'application réponde en moins de 2 s.
-11. Enregistrer une vidéo de 2 min (QuickTime → Nouvel enregistrement de l'écran) : critères → zones → groupe → logements à contacter.
-12. Préparer le gabarit des diapositives pour jeudi (titre, 1 idée par diapositive, figures de `presentation/figures`).
+10. Remplacer la fausse table par `gold/zones` et `gold/annonces_indicateurs` ; vérifier que les curseurs changent le classement.
+11. Mettre la sélection en cache (`st.cache_data`) pour que l'application réponde en moins de 2 s.
+12. Enregistrer une vidéo de 2 min (QuickTime → Nouvel enregistrement de l'écran) : critères → zones → groupe → logements à contacter.
+13. Préparer le gabarit des diapositives pour jeudi (titre, 1 idée par diapositive, figures de `presentation/figures`).
 
 ---
 

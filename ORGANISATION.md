@@ -110,7 +110,13 @@ Si un livrable est en retard, le suivant travaille sur un échantillon ou sur la
 Les noms de colonnes ci-dessous sont fixés dès le matin : chacun peut coder contre eux sans attendre les autres.
 
 **`gold/annonces_indicateurs`** — une ligne par logement entier
-`id, latitude, longitude, cellule_id, quartier, arrondissement, iris_code, accommodates, bedrooms, prix_nuit, prix_impute, revenu_an, revenu_an_90_nuits, actif, hote_particulier, nb_annonces_hote, categorie_licence, review_scores_location, nb_alimentation_300m, nb_partenaires_cles_300m, nb_partenaires_linge_500m, nb_stations_400m, distance_station_m, dans_secteur_plu`
+`id, latitude, longitude, cellule_id, quartier, arrondissement, iris_code, accommodates, bedrooms, beds, parking, lave_linge, arrivee_autonome, prix_nuit, prix_impute, revenu_an, revenu_an_90_nuits, depasse_90_nuits, actif, hote_particulier, nb_annonces_hote, categorie_licence, review_scores_rating, review_scores_location, nb_alimentation_300m, nb_partenaires_cles_300m, nb_partenaires_linge_500m, nb_stations_400m, distance_station_m, dans_secteur_plu`
+
+Filtres de l'application (D) et colonnes utilisées :
+- **Prioritaires :** arrondissement ou quartier (`arrondissement`, `quartier`), revenu annuel plafonné à 90 nuits en curseur min-max (`revenu_an_90_nuits`), statut de licence (`categorie_licence`), dépasse 90 nuits (`depasse_90_nuits`), arrivée autonome (`arrivee_autonome`), chambres, lits, parking (`bedrooms`, `beds`, `parking`).
+- **Bonus si le temps le permet :** commerce partenaire proche (`nb_partenaires_cles_300m > 0`), station proche (`distance_station_m`), capacité (`accommodates`), lave-linge (`lave_linge`), note minimale (`review_scores_rating`), part de DPE F-G de la zone (`pct_dpe_f_g` de `gold/zones`).
+
+Toutes ces colonnes existent déjà dans `clean/annonces` : B les recopie telles quelles dans `gold/annonces_indicateurs`.
 
 **`gold/zones`** — une ligne par zone (`type_zone` = `quartier` ou `cellule_250m`)
 `zone_id, type_zone, nom, latitude, longitude, surface_km2, logements_actifs, prospects, revenu_total, revenu_total_90_nuits, commission_20, commission_25, partenaires_possibles, partenaires_attendus, distance_station_mediane_m, densite_km2, pct_dpe_f_g, prix_m2_median, rendement_brut, pct_residences_secondaires, part_secteur_plu, score_marche, score_partenaires, score_acces, score_densite, score_opportunite`
