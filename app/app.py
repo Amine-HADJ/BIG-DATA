@@ -208,12 +208,15 @@ def dans_emprise(df, marge_m):
 
 
 def couche_points(df, nom, rayon_m, pixels_min, couleur=None):
-    # Seules les colonnes affichées sont envoyées au navigateur
-    return pdk.Layer("ScatterplotLayer", id=nom, data=df[["longitude", "latitude", "titre", "details"]],
-                     get_position="[longitude, latitude]", get_fill_color=couleur or [*COULEURS[nom], 190],
+    couleur = couleur or [*COULEURS[nom], 190]
+    # L'infobulle reprend la couleur du point ; seules les colonnes affichées sont envoyées au navigateur
+    df = df[["longitude", "latitude", "titre", "details"]].assign(couleur="rgb({}, {}, {})".format(*couleur[:3]))
+    return pdk.Layer("ScatterplotLayer", id=nom, data=df,
+                     get_position="[longitude, latitude]", get_fill_color=couleur,
                      get_radius=rayon_m, radius_min_pixels=pixels_min, radius_max_pixels=14,
                      stroked=True, get_line_color=[255, 255, 255], line_width_min_pixels=0.5,
-                     pickable=True, auto_highlight=True)
+                     pickable=True, auto_highlight=True,
+                     highlight_color=[255, 255, 255, 90])  # point survolé éclairci, sans changer de teinte
 
 
 def couche_contours(geometries, nom, remplissage, trait):
@@ -274,8 +277,12 @@ if voir_stations:
 etendue = max((est - ouest) / 900, (nord - sud) * 1.52 / 600)
 vue = pdk.ViewState(latitude=(sud + nord) / 2, longitude=(ouest + est) / 2,
                     zoom=float(np.log2(360 / (512 * etendue))) - 0.2)
-infobulle = {"html": "<b>{titre}</b><br/>{details}",
-             "style": {"whiteSpace": "pre-line", "backgroundColor": "#1F2933", "color": "white", "fontSize": "13px"}}
+# Bande, pastille et titre à la couleur du point survolé (titre éclairci pour rester lisible sur fond sombre)
+infobulle = {"html": "<div style='border-left: 6px solid {couleur}; padding: 10px 12px'>"
+                     "<span style='color: {couleur}; font-size: 18px; line-height: 1'>●</span> "
+                     "<b style='color: color-mix(in srgb, {couleur} 50%, white)'>{titre}</b><br/>{details}</div>",
+             "style": {"whiteSpace": "pre-line", "backgroundColor": "#1F2933", "color": "white", "fontSize": "13px",
+                       "padding": "0", "borderRadius": "4px", "overflow": "hidden"}}
 
 legende = {"logements": "Logements", "commerces": "Commerces", "stations": "Stations (métro, RER, tram, train)"}
 puces = [(COULEURS[k], v) for k, v in legende.items()] + list(zip(COULEURS_GROUPES, noms_groupes))
