@@ -269,7 +269,6 @@ Le contexte réglementaire et immobilier complète le score : secteur PLU encadr
 1. Les prospects (hôtes à un seul logement) sont concentrés dans le nord-est : 79 % des hôtes à Ménilmontant contre 34 % à l’Élysée.
 2. À taille et arrondissement égaux, les services proches augmentent le prix ou la note d’emplacement.
 3. La règle des 90 nuits redistribue le marché : 53 % des logements actifs la dépassent aujourd’hui.
-4. Certaines zones ont beaucoup de prospects mais peu de partenaires : c’est là qu’une conciergerie apporte le plus.
 
 ### Validation
 
@@ -295,10 +294,9 @@ L'ordre exact alterne les intervenants : Simon → Amine → Simon → Yassine �
 | Nettoyage des transports | `03c` | B | fait | `clean/stations` (3 589 arrêts, poussée) |
 | Contexte et zones | `03d` | C | fait | `clean/zones` (80 quartiers + 1 690 cellules, poussée) |
 | Gold des logements | `04a` | B | fait, contrôlé | `gold/annonces_indicateurs` (poussée, avec transports ferrés, densité `nb_actifs_300m`, pharmacies et partenaires par type de commerce) |
-| Gold des zones (version 1) | `04b` | C | fait | `gold/zones` (1 770 zones, 4 notes + score) |
+| Gold des zones (version 1) | `04b` | C | fait | `gold/zones` (1 770 zones : indicateurs et contexte) |
 | Marché, H1, H3 | `05a_marche_h1_h3` | A | fait | 4 figures |
 | H2 — services, prix et note d'emplacement | `05b_services_h2` | B | exécuté et contrôlé localement ; à committer/pousser | 2 figures, conclusion, sensibilité avec chambres |
-| H4 — zones à prospecter | `05c` | C | à faire selon la répartition | |
 | Simulation des clients | `06a` | A | 3 clients et comparaison faits (A1 à A3), alignés sur `app/README.md` | `clients.py`, 3 figures |
 | Application | `app/` | D, A | page principale (D, dynamique : profil, importance des critères de 0 à 5, score, top 5 des quartiers, carte, groupes) ; page « Statique » (A : 3 profils en lecture seule, score, 3 groupes et vue d'un groupe seul) | les deux pages lisent le Gold |
 
@@ -368,7 +366,7 @@ Le taux d'acceptation des commerces (10 % par défaut) n'agit que sur le filtre 
 
 ### Rôle de `gold/zones` (C)
 
-Le score des clients se calcule par logement et n'utilise plus les notes de `gold/zones`. La table reste utile pour le **contexte** (DPE, prix au m², rendement brut, résidences secondaires, secteur PLU), pour **H4** et pour les **noms des quartiers**. `score_opportunite` reste le score « équipe » par zone, à présenter comme vue d'ensemble.
+Le score des clients se calcule par logement (`clients.py`). `gold/zones` ne contient ni note ni score par zone : la table sert aux **noms des quartiers**, au **prix au m²** et aux **surfaces** (filtres de la page « Statique ») et au **contexte** (DPE, prix au m², rendement brut, résidences secondaires, secteur PLU).
 
 ## Répartition des tâches (de mercredi midi à jeudi soir)
 
@@ -395,14 +393,12 @@ Chaque tâche indique ce qu'elle lit, ce qu'elle produit et le critère qui perm
 | B4 | ✅ réalisé et vérifié localement — H2 : association entre services, prix et note, par arrondissement/capacité ; sensibilité avec chambres | `gold/annonces_indicateurs` | `05b_services_h2.ipynb`, 2 figures | exécution complète, calcul indépendant concordant, conclusion écrite ; reste commit/push et relecture équipe | jeu. 12 h |
 | B5 | ✅ préparé et vérifié localement — sources, pipeline, jointures par grille et résultat H2 | Gold et notebook H2 exécuté | `presentation/partie_b/` : PDF de 3 pages, oral et générateur | pages inspectées ; restent intégration au PDF collectif, répétition et commit/push | jeu. 17 h |
 
-### C — Gold des zones et H4
+### C — Gold des zones
 
 | # | Tâche | Lit | Produit | Terminé quand | Pour |
 | --- | --- | --- | --- | --- | --- |
-| C1 | `04b` : lire `gold/annonces_indicateurs` (B) au lieu de recalculer stations et partenaires ; accès sur `distance_station_ferree_m` (`clean/stations` contient aussi les bus) | `gold/annonces_indicateurs`, `clean/zones` | `gold/zones` | notes de 0 à 100 ; poussé avec `git add -f` | mer. 18 h |
-| C2 | H4 : quartiers avec beaucoup de prospects et peu de partenaires ou de professionnels | `gold/zones` | `05c_zones_h4.ipynb`, carte | liste des quartiers concernés | jeu. 12 h |
-| C3 | Contexte des quartiers recommandés aux 3 clients (DPE, prix au m², rendement, PLU) | `gold/zones`, top 5 de `06a` | tableau dans `05c` | chaque quartier du top 5 a son contexte | jeu. 14 h |
-| C4 | Slides : contexte réglementaire et immobilier, H4 | – | 3 slides | relues | jeu. 17 h |
+| C1 | `04b` : lire `gold/annonces_indicateurs` (B) au lieu de recalculer stations et partenaires ; accès sur `distance_station_ferree_m` (`clean/stations` contient aussi les bus) | `gold/annonces_indicateurs`, `clean/zones` | `gold/zones` | indicateurs par zone ; poussé avec `git add -f` | mer. 18 h |
+| C4 | Slides : contexte réglementaire et immobilier | – | 2 slides | relues | jeu. 17 h |
 
 ### D — Application
 

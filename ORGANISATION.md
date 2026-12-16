@@ -65,10 +65,10 @@ Chaque personne possède des sources, un bout de la chaîne Raw → Clean → Go
 | | A. Marché Airbnb | B. Lieux et jointures | C. Contexte et scores | D. Application et validation |
 |---|---|---|---|---|
 | **Sources** | Inside Airbnb | Apur, OSM, IDFM | DPE, DVF, INSEE, PLU, quartiers, IRIS | toutes (via le Gold) + chiffres de presse |
-| **Notebooks / fichiers** | `03a_nettoyage_annonces`, partie H1/H3 de `05a` | `03b_nettoyage_points_interet`, `03c_nettoyage_transports`, `04a_voisinage_annonces`, `05b_services_h2` | `03d_nettoyage_contexte`, `04b_scores_zones`, partie H4 et sensibilité de `05a` | `app/app.py`, tableau presse dans `05a`, diapositives |
+| **Notebooks / fichiers** | `03a_nettoyage_annonces`, partie H1/H3 de `05a` | `03b_nettoyage_points_interet`, `03c_nettoyage_transports`, `04a_voisinage_annonces`, `05b_services_h2` | `03d_nettoyage_contexte`, `04b_scores_zones`, partie sensibilité de `05a` | `app/app.py`, tableau presse dans `05a`, diapositives |
 | **Produit** | `clean/annonces` | `clean/points_interet`, `clean/stations`, `gold/annonces_indicateurs` | `clean/dpe`, `clean/dvf_ventes`, `clean/insee_iris`, `clean/zones`, `gold/zones` | application, comparaison presse, PDF |
-| **Hypothèse défendue** | H1 prospects au nord-est, H3 effet des 90 nuits | H2 association entre services, prix et note (causalité non démontrée) | H4 zones sans partenaires + stabilité du classement | validation par la presse + démo |
-| **Soutenance** | Le client, le marché, H1 et H3 | Données et architecture Spark, H2 | Score d'opportunité, zones gagnantes, H4 | Démo, validation presse, limites |
+| **Hypothèse défendue** | H1 prospects au nord-est, H3 effet des 90 nuits | H2 association entre services, prix et note (causalité non démontrée) | stabilité du classement | validation par la presse + démo |
+| **Soutenance** | Le client, le marché, H1 et H3 | Données et architecture Spark, H2 | Score d'opportunité, zones gagnantes | Démo, validation presse, limites |
 
 ### A. Marché Airbnb
 
@@ -95,10 +95,10 @@ Chaque personne possède des sources, un bout de la chaîne Raw → Clean → Go
 **Mercredi**
 - **0 h 30 – 2 h 30** — `03d` : DPE (appartements, étiquette valide, `passoire` = F ou G), DVF (ventes simples d'appartements, prix au m² filtré), INSEE (pourcentages par IRIS). **Livre ces tables.**
 - **2 h 30 – 4 h** — `03d` suite : table `clean/zones` (quartiers et cellules de 250 m : surface hors bois, centre, contour, part en secteur PLU). **Livre `clean/zones` à B à 4 h** (pour rattacher les logements aux zones).
-- **4 h – 6 h 30** — `04b` avec les colonnes déjà fixées : agrégats par zone, partenaires attendus (10 %, paramètre), contexte (DPE, prix au m², rendement brut, résidences secondaires), puis scores par pilier en rangs centiles et `score_opportunite`. Commencer sur `clean/annonces` en attendant le Gold de B, puis brancher `gold/annonces_indicateurs` dès 6 h 30. **Livre `gold/zones` à D.**
-- **6 h 30 – 8 h** — H4 (prospects élevés, partenaires faibles), top 10 des zones, sensibilité (poids et taux 5/10/20 % : le top 5 reste-t-il dans le top 10 ?).
+- **4 h – 6 h 30** — `04b` avec les colonnes déjà fixées : agrégats par zone, partenaires attendus (10 %, paramètre), contexte (DPE, prix au m², rendement brut, résidences secondaires). Commencer sur `clean/annonces` en attendant le Gold de B, puis brancher `gold/annonces_indicateurs` dès 6 h 30. **Livre `gold/zones` à D.**
+- **6 h 30 – 8 h** — top 10 des zones, sensibilité (poids et taux 5/10/20 % : le top 5 reste-t-il dans le top 10 ?).
 
-**Jeudi :** diapositives « score d'opportunité », « zones gagnantes », H4.
+**Jeudi :** diapositives « score d'opportunité », « zones gagnantes ».
 
 ### D. Application et validation
 
@@ -139,9 +139,9 @@ Filtres de l'application (D) et colonnes utilisées :
 Toutes ces colonnes existent déjà dans `clean/annonces` : B les recopie telles quelles dans `gold/annonces_indicateurs`.
 
 **`gold/zones`** — une ligne par zone (`type_zone` = `quartier` ou `cellule_250m`)
-`zone_id, type_zone, nom, latitude, longitude, surface_km2, logements_actifs, prospects, revenu_total, revenu_total_90_nuits, commission_20, commission_25, partenaires_possibles, partenaires_attendus, distance_station_mediane_m, densite_km2, pct_dpe_f_g, prix_m2_median, rendement_brut, pct_residences_secondaires, part_secteur_plu, score_marche, score_partenaires, score_acces, score_densite, score_opportunite`
+`zone_id, type_zone, nom, latitude, longitude, surface_km2, logements_actifs, prospects, revenu_total, revenu_total_90_nuits, commission_20, commission_25, partenaires_possibles, partenaires_attendus, distance_station_mediane_m, densite_km2, pct_dpe_f_g, prix_m2_median, rendement_brut, pct_residences_secondaires, part_secteur_plu`
 
-**Taux d'acceptation des partenaires :** `partenaires_attendus` et `score_partenaires` de `gold/zones` sont calculés à 10 % dans les notebooks. L'application les recalcule à partir de `partenaires_possibles` (et, par logement, des commerces éligibles dans le rayon) avec le taux choisi par l'utilisateur : le taux n'est jamais figé dans le Gold.
+**Taux d'acceptation des partenaires :** `partenaires_attendus` de `gold/zones` est calculé à 10 % dans les notebooks. L'application le recalcule à partir de `partenaires_possibles` (et, par logement, des commerces éligibles dans le rayon) avec le taux choisi par l'utilisateur : le taux n'est jamais figé dans le Gold.
 
 **`clean/points_interet`** — une ligne par lieu
 `poi_id, source, nom, categorie, partenaire_possible, service_partenaire, horaires, latitude, longitude, cellule_id`
@@ -155,7 +155,7 @@ Toutes ces colonnes existent déjà dans `clean/annonces` : B les recopie telles
 | 4 h | **Point d'équipe (15 min) : tables `clean/` livrées** | | | |
 | 4 h – 6 h 30 | H1, H3 | Voisinage (jointure spatiale) | Scores par zone | Groupes de X logements, tableau presse |
 | 6 h 30 | **Point d'équipe : Gold livré** | | | |
-| 6 h 30 – 8 h | Graphiques, contrôles du Gold | H2, schéma d'architecture | H4, sensibilité, top 10 | Application sur le Gold, vidéo de secours |
+| 6 h 30 – 8 h | Graphiques, contrôles du Gold | H2, schéma d'architecture | sensibilité, top 10 | Application sur le Gold, vidéo de secours |
 
 **Jeudi 17 :** matin, diapositives (chacun ses diapositives dans le gabarit de D) ; après-midi, PDF et deux répétitions chronométrées (15 min). **Vendredi 18, 8 h :** dépôt du code et du PDF.
 

@@ -103,7 +103,7 @@ Unités d'analyse : les **80 quartiers administratifs** et une **grille de cellu
 | Risque réglementaire | Part de la zone dans le secteur touristique encadré du PLU | PLU Ville de Paris |
 | Qualité énergétique | Part de passoires (DPE F et G), part au-dessus de D | DPE ADEME |
 | Valeur et rendement | Prix médian au m², rendement brut = revenu Airbnb annuel / valeur estimée du bien | DVF |
-| Profil du parc | Part de résidences secondaires et de logements vacants | INSEE |
+| Profil du parc | Part de résidences secondaires | INSEE |
 
 ### 2.6 La règle des 90 nuits et le contexte réglementaire
 
@@ -130,7 +130,6 @@ Unités d'analyse : les **80 quartiers administratifs** et une **grille de cellu
 | H1 | Les prospects (hôtes à un seul logement) sont concentrés dans le **nord-est** (18e, 19e, 20e) | 79 % d'hôtes particuliers à Ménilmontant, 76 % aux Buttes-Chaumont, contre 34 % à l'Élysée et 35 % à la Bourse |
 | H2 | À taille et arrondissement égaux, **les services proches augmentent le prix ou la note d'emplacement** | À tester (régression ou comparaison par groupes dans 05a) |
 | H3 | **La règle des 90 nuits redistribue le marché** : le revenu perdu varie selon les zones | 53 % des logements actifs dépassent 90 nuits |
-| H4 | Certaines zones ont **beaucoup de prospects mais peu de partenaires** : c'est là qu'une conciergerie apporte le plus | De 8 partenaires attendus dans le 1er à 50 dans le 18e |
 
 **Validation :** comparaison avec des chiffres publics (voir 2.9) et test de **sensibilité** : le top 5 des zones reste-t-il dans le top 10 quand on change les poids et le taux d'acceptation ?
 
@@ -316,7 +315,7 @@ GOLD : data/gold/ (annonces_indicateurs, zones)
 `id, latitude, longitude, cellule_id, quartier, arrondissement, iris_code, accommodates, bedrooms, prix_nuit, prix_impute, revenu_an, revenu_an_90_nuits, actif, hote_particulier, nb_annonces_hote, categorie_licence, review_scores_location, nb_alimentation_300m, nb_partenaires_cles_300m, nb_partenaires_linge_500m, nb_stations_400m, distance_station_m, dans_secteur_plu`
 
 **`gold/zones`**, une ligne par zone (`type_zone` = `quartier` ou `cellule_250m`) :
-`zone_id, type_zone, nom, latitude, longitude, surface_km2, logements_actifs, prospects, revenu_total, revenu_total_90_nuits, commission_20, commission_25, partenaires_possibles, partenaires_attendus, distance_station_mediane_m, densite_km2, pct_dpe_f_g, prix_m2_median, rendement_brut, pct_residences_secondaires, part_secteur_plu, score_marche, score_partenaires, score_acces, score_densite, score_opportunite`
+`zone_id, type_zone, nom, latitude, longitude, surface_km2, logements_actifs, prospects, revenu_total, revenu_total_90_nuits, commission_20, commission_25, partenaires_possibles, partenaires_attendus, distance_station_mediane_m, densite_km2, pct_dpe_f_g, prix_m2_median, rendement_brut, pct_residences_secondaires, part_secteur_plu`
 
 **`clean/points_interet`**, une ligne par lieu :
 `poi_id, source, nom, categorie, partenaire_possible, service_partenaire, horaires, latitude, longitude, cellule_id`
@@ -388,7 +387,7 @@ Branche de travail : `Yassine` sur [github.com/Amine-HADJ/BIG-DATA](https://gith
 |---|---|---|---|---|
 | **A. Marché Airbnb** | Inside Airbnb | `clean/annonces` | H1, H3 | Le client et le marché |
 | **B. Lieux et jointures** | Apur, OSM, IDFM | `clean/points_interet`, `clean/stations`, `gold/annonces_indicateurs` | H2 | Données et architecture Spark |
-| **C. Contexte et scores** | DPE, DVF, INSEE, PLU, quartiers, IRIS | tables de contexte, `clean/zones`, `gold/zones` | H4, sensibilité | Score et zones gagnantes |
+| **C. Contexte et scores** | DPE, DVF, INSEE, PLU, quartiers, IRIS | tables de contexte, `clean/zones`, `gold/zones` | – | Score et zones gagnantes |
 | **D. Application et validation** | Gold + chiffres de presse | application, comparaison presse, PDF | validation presse | Démo, validation, limites |
 
 ### 6.2 Planning et passages de relais
@@ -410,7 +409,7 @@ Le détail heure par heure, les tâches de chacun et les passages de relais (4 h
 1. **Le client et son problème** (1 min 30) : la conciergerie, sa commission, le coût des déplacements.
 2. **Notre service** (1 min 30) : score d'opportunité, carte, recommandation.
 3. **Les données et l'architecture** (3 min) : dix sources, Raw → Clean → Gold, jointure par grille avec Spark.
-4. **Les résultats** (5 min) : les quatre hypothèses, les zones gagnantes, la comparaison avec la presse, la sensibilité.
+4. **Les résultats** (5 min) : les trois hypothèses, les zones gagnantes, la comparaison avec la presse, la sensibilité.
 5. **Démo** (3 min) : critères saisis → zones recommandées → logements à contacter.
 6. **Limites et suites** (1 min) : estimations d'occupation, positions floutées, un seul instantané, taux d'acceptation supposé.
 

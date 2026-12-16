@@ -41,11 +41,10 @@ moyenne pondérée réglable.
 Sorties : carte interactive + recommandation selon les critères saisis
 (poids, commission, groupe de X logements).
 
-6. CE QUE L'ON CHERCHE : 4 HYPOTHÈSES
+6. CE QUE L'ON CHERCHE : 3 HYPOTHÈSES
 H1. Les prospects (hôtes à un seul logement) sont dans le nord-est (18e-20e).
 H2. Les services proches font monter le prix ou la note d'emplacement.
 H3. La règle des 90 nuits redistribue le marché selon les zones.
-H4. Certaines zones ont beaucoup de prospects mais peu de partenaires.
 Validation : comparaison avec la presse (AirDNA, Ville de Paris, Apur, Xerfi)
 et test de sensibilité aux poids.
 

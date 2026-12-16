@@ -130,9 +130,8 @@ Liste d'actions numérotées, dans l'ordre, pour chaque personne. Cocher au fur 
 13. Scores : `F.percent_rank()` sur une `Window.orderBy(...)` par pilier, × 100 (la distance à la station est inversée) ; `score_opportunite` = somme pondérée.
 14. Écrire `GOLD_DIR / "zones"`. **Prévenir D (7 h).**
 
-**7 h – 8 h : H4 et sensibilité (section H4 de `05a`)**
+**7 h – 8 h : sensibilité**
 
-15. H4 : nuage de points prospects × partenaires attendus par quartier ; nommer les quartiers « beaucoup de prospects, peu de partenaires ». `h4_prospects_partenaires.png`.
 16. Top 10 des quartiers et des cellules par `score_opportunite` (tableau pour la diapositive).
 17. Sensibilité : recalculer avec 3 jeux de poids et des taux de 5 %, 10 % et 20 % ; compter combien des 5 premiers restent dans le top 10.
 
