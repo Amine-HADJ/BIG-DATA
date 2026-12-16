@@ -40,14 +40,70 @@ Pipeline : **RAW** (`raw/` → `raw_parquet/`) → **CLEAN** (`clean/`) → **GO
 
 ## Répartition des tâches (4 personnes)
 
-| Rôle | Responsable | Notebooks / dossiers | Produit |
-|---|---|---|---|
-| A. Marché Airbnb | _à attribuer_ | `03a_nettoyage_annonces` | `clean/annonces` |
-| B. Lieux et jointures spatiales | _à attribuer_ | `03b_nettoyage_points_interet`, `03c_nettoyage_transports`, `04a_voisinage_annonces` | `clean/points_interet`, `clean/stations`, `gold/annonces_indicateurs` |
-| C. Contexte, scores et insights | _à attribuer_ | `03d_nettoyage_contexte`, `04b_scores_zones`, `05a_analyses_et_graphiques` | `clean/dpe`, `clean/dvf_ventes`, `clean/insee_iris`, `clean/zones`, `gold/zones`, figures |
-| D. Application et démo | _à attribuer_ | `app/app.py` | carte interactive, recommandation, vidéo de secours |
+Chaque personne possède des sources, un bout de la chaîne Raw → Clean → Gold, **une hypothèse à démontrer** et **une partie de la soutenance**. Ainsi chacun a du Spark à montrer, un résultat à défendre et environ 3 minutes de parole.
 
-Conseils : A et B sont sur le chemin critique (le Gold dépend d'eux). D démarre tout de suite sur les données brutes (l'application les affiche déjà) puis branche le Gold dès qu'il existe. C commence par le contexte, indépendant du reste.
+| | A. Marché Airbnb | B. Lieux et jointures | C. Contexte et scores | D. Application et validation |
+|---|---|---|---|---|
+| **Sources** | Inside Airbnb | Apur, OSM, IDFM | DPE, DVF, INSEE, PLU, quartiers, IRIS | toutes (via le Gold) + chiffres de presse |
+| **Notebooks / fichiers** | `03a_nettoyage_annonces`, partie H1/H3 de `05a` | `03b_nettoyage_points_interet`, `03c_nettoyage_transports`, `04a_voisinage_annonces`, partie H2 de `05a` | `03d_nettoyage_contexte`, `04b_scores_zones`, partie H4 et sensibilité de `05a` | `app/app.py`, tableau presse dans `05a`, diapositives |
+| **Produit** | `clean/annonces` | `clean/points_interet`, `clean/stations`, `gold/annonces_indicateurs` | `clean/dpe`, `clean/dvf_ventes`, `clean/insee_iris`, `clean/zones`, `gold/zones` | application, comparaison presse, PDF |
+| **Hypothèse défendue** | H1 prospects au nord-est, H3 effet des 90 nuits | H2 les services proches valent de l'argent | H4 zones sans partenaires + stabilité du classement | validation par la presse + démo |
+| **Soutenance** | Le client, le marché, H1 et H3 | Données et architecture Spark, H2 | Score d'opportunité, zones gagnantes, H4 | Démo, validation presse, limites |
+
+### A. Marché Airbnb
+
+**Mercredi**
+- **0 h 30 – 2 h 30** — `03a` : types (prix sans `$` ni `,`, entiers, dates, booléens `t`/`f`), logements entiers seulement, colonnes `actif`, `hote_particulier` (1 annonce), `nb_annonces_hote`, rejets comptés (prix < 20 € ou > 3 000 €, hors Paris).
+- **2 h 30 – 4 h** — imputation du prix et du revenu manquants (médiane des logements comparables : même quartier, même capacité) avec colonne `prix_impute` ; `revenu_an_90_nuits` = revenu × min(1, 90 / nuits estimées) ; commissions 20 % et 25 % ; `amenities` parsé (lave-linge, parking, arrivée autonome) ; `categorie_licence`. **Livre `clean/annonces` à B à 4 h.**
+- **4 h – 6 h 30** — H1 : part d'hôtes particuliers et nombre de prospects par quartier (carte + barres). H3 : revenu perdu avec le plafond de 90 nuits, par quartier ; part des logements au-dessus de 90 et 120 nuits.
+- **6 h 30 – 8 h** — exporter les graphiques H1 et H3 dans `presentation/figures`, relire `gold/annonces_indicateurs` de B (contrôles : pas de doublon d'`id`, revenus cohérents).
+
+**Jeudi :** diapositives « le client » et « le marché » (H1, H3).
+
+### B. Lieux et jointures spatiales
+
+**Mercredi**
+- **0 h 30 – 2 h** — `03c` : stations métro, RER, tram, trains (Paris = code INSEE 75056, plus 500 m autour), une station par nom et mode, nombre de lignes. **Livre `clean/stations`.**
+- **2 h – 4 h** — `03b` : catégories communes Apur + OSM (alimentation, restauration, pharmacie, linge, remise de clés, consigne), `partenaire_possible` et `service_partenaire` (codes listés dans `02b`), dédoublonnage Apur–OSM (même catégorie à moins de 30 m), `cellule_id`. **Livre `clean/points_interet` à C à 4 h.**
+- **4 h – 6 h 30** — `04a` : grille de 250 m, jointure de chaque logement avec les 9 cellules voisines, distance haversine en fonctions Spark, comptages (alimentation 300 m, partenaires clés 300 m, linge 500 m, stations 400 m, distance à la station la plus proche), quartier, IRIS et secteur PLU (table de C). **Livre `gold/annonces_indicateurs` à C et D à 6 h 30.**
+- **6 h 30 – 8 h** — H2 : à capacité et arrondissement égaux, prix et note d'emplacement selon le nombre de services proches (groupes ou régression simple) ; schéma de l'architecture pour les diapositives.
+
+**Jeudi :** diapositives « données » et « architecture Spark » (jointure par grille, volumes, temps d'exécution), H2.
+
+### C. Contexte et scores
+
+**Mercredi**
+- **0 h 30 – 2 h 30** — `03d` : DPE (appartements, étiquette valide, `passoire` = F ou G), DVF (ventes simples d'appartements, prix au m² filtré), INSEE (pourcentages par IRIS). **Livre ces tables.**
+- **2 h 30 – 4 h** — `03d` suite : table `clean/zones` (quartiers et cellules de 250 m : surface hors bois, centre, contour, part en secteur PLU). **Livre `clean/zones` à B à 4 h** (pour rattacher les logements aux zones).
+- **4 h – 6 h 30** — `04b` avec les colonnes déjà fixées : agrégats par zone, partenaires attendus (10 %, paramètre), contexte (DPE, prix au m², rendement brut, résidences secondaires), puis scores par pilier en rangs centiles et `score_opportunite`. Commencer sur `clean/annonces` en attendant le Gold de B, puis brancher `gold/annonces_indicateurs` dès 6 h 30. **Livre `gold/zones` à D.**
+- **6 h 30 – 8 h** — H4 (prospects élevés, partenaires faibles), top 10 des zones, sensibilité (poids et taux 5/10/20 % : le top 5 reste-t-il dans le top 10 ?).
+
+**Jeudi :** diapositives « score d'opportunité », « zones gagnantes », H4.
+
+### D. Application et validation
+
+**Mercredi**
+- **0 h 30 – 4 h** — `app/app.py` sur les données brutes : carte pydeck (logements, couche quartiers, secteur PLU), formulaire des critères déjà en place, fonction `recommander(zones, poids, taux, commission)` écrite contre le contrat `gold/zones` et testée avec une fausse table de quelques lignes.
+- **4 h – 6 h 30** — groupes de X logements : pour chaque zone retenue, partir du prospect le plus rentable et ajouter les prospects les plus proches dans le rayon (méthode gloutonne) ; liste « 10 logements à contacter » ; tableau de comparaison avec la presse dans `05a` (nombre d'annonces, 90 et 120 nuits, commissions ; chiffres et sources dans `CONTEXTE.md` §2.9).
+- **6 h 30 – 8 h** — brancher le vrai `gold/zones` et `gold/annonces_indicateurs`, enregistrer une **vidéo de secours** de la démo (2 min).
+
+**Jeudi :** gabarit des diapositives et assemblage du PDF, diapositives « démo », « validation presse », « limites », chronométrage de la répétition.
+
+### Passages de relais
+
+| Heure | De → vers | Livrable |
+|---|---|---|
+| 0 h 30 | tous | colonnes des tables Gold validées (ci-dessous) |
+| 2 h | B → B, C | `clean/stations` |
+| 2 h 30 | C → C | `clean/dpe`, `clean/dvf_ventes`, `clean/insee_iris` |
+| 4 h | A → B, C | `clean/annonces` |
+| 4 h | B → C | `clean/points_interet` |
+| 4 h | C → B | `clean/zones` (avec secteur PLU) |
+| 6 h 30 | B → C, D | `gold/annonces_indicateurs` |
+| 7 h | C → D | `gold/zones` |
+| 8 h | tous → D | graphiques dans `presentation/figures` |
+
+Si un livrable est en retard, le suivant travaille sur un échantillon ou sur la version brute avec les mêmes noms de colonnes, puis relance son notebook quand la vraie table arrive.
 
 ## Contrats d'interface (tables Gold)
 
@@ -62,17 +118,20 @@ Les noms de colonnes ci-dessous sont fixés dès le matin : chacun peut coder co
 **`clean/points_interet`** — une ligne par lieu
 `poi_id, source, nom, categorie, partenaire_possible, service_partenaire, horaires, latitude, longitude, cellule_id`
 
-## Planning de demain (8 h)
+## Planning (mercredi 16 et jeudi 17)
 
-| Heure | Tout le monde | A | B | C | D |
-|---|---|---|---|---|---|
-| 0 h – 0 h 30 | Installation, lecture des notebooks 02, validation des contrats | | | | |
-| 0 h 30 – 4 h | | Nettoyage annonces | Nettoyage lieux + stations | Nettoyage contexte | Carte et formulaire sur données brutes |
-| 4 h | Point d'équipe : tables `clean/` prêtes | | | | |
-| 4 h – 6 h 30 | | Aide B sur la grille, contrôles | Voisinage (jointure spatiale) | Scores par zone | Recommandation (filtre, score pondéré, groupes de X logements) |
-| 6 h 30 – 8 h | Intégration, graphiques, relecture | Insights marché | Contrôles de cohérence | Insights + comparaison presse | Application sur le Gold, vidéo de secours |
+| Heure | A | B | C | D |
+|---|---|---|---|---|
+| 0 h – 0 h 30 | Installation, lecture des notebooks 02 et de `CONTEXTE.md`, validation des contrats | | | |
+| 0 h 30 – 4 h | Nettoyage annonces | Stations, puis lieux | Contexte, puis zones | Application sur données brutes |
+| 4 h | **Point d'équipe (15 min) : tables `clean/` livrées** | | | |
+| 4 h – 6 h 30 | H1, H3 | Voisinage (jointure spatiale) | Scores par zone | Groupes de X logements, tableau presse |
+| 6 h 30 | **Point d'équipe : Gold livré** | | | |
+| 6 h 30 – 8 h | Graphiques, contrôles du Gold | H2, schéma d'architecture | H4, sensibilité, top 10 | Application sur le Gold, vidéo de secours |
 
-Jeudi : diapositives, PDF, répétition (15 min, chacun présente sa partie).
+**Jeudi 17 :** matin, diapositives (chacun ses diapositives dans le gabarit de D) ; après-midi, PDF et deux répétitions chronométrées (15 min). **Vendredi 18, 8 h :** dépôt du code et du PDF.
+
+**Ordre de passage (15 min) :** A, le client et le marché (3 min 30) → B, les données et l'architecture (3 min 30) → C, le score et les zones gagnantes (4 min) → D, démo, validation et limites (4 min).
 
 ## Règles de travail
 
