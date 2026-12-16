@@ -100,7 +100,7 @@ def _parking(equipements):
 @st.cache_data(show_spinner="Chargement des logements…")
 def charger_logements():
     colonnes = ["id", "latitude", "longitude", "prix_nuit", "prix_impute", "accommodates", "bedrooms", "beds",
-                "nuits_an", "depasse_90_nuits", "revenu_an", "revenu_an_90_nuits", "actif", "hote_particulier",
+                "nuits_an", "depasse_90_nuits", "revenu_an", "revenu_an_90_nuits", "actif",
                 "categorie_licence", "review_scores_rating"]
     df = pd.read_parquet(CLEAN_DIR / "annonces", columns=colonnes).rename(
         columns={"accommodates": "voyageurs", "bedrooms": "chambres", "beds": "lits", "review_scores_rating": "note"})

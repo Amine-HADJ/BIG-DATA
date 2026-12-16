@@ -79,8 +79,6 @@ with st.sidebar:
     avec_prix = st.checkbox("Seulement les prix publiés", value=True,
                             help="Sinon, inclut les prix estimés par la médiane de logements comparables.")
     actifs = st.checkbox("Seulement les logements actifs", value=True, help="Au moins un avis sur 12 mois.")
-    particuliers = st.checkbox("Seulement les hôtes à une seule annonce", value=True,
-                               help="Les prospects d'une conciergerie.")
 
     st.header("Commerces à proximité")
     familles = sorted(commerces.famille.dropna().unique())
@@ -126,8 +124,6 @@ if licences:
     masque &= logements.categorie_licence.isin(licences)
 if actifs:
     masque &= logements.actif
-if particuliers:
-    masque &= logements.hote_particulier
 
 # Un commerce peut répondre à plusieurs choix (une boulangerie : alimentaire et remise de clés) : compté une fois
 commerces_choisis = commerces[commerces.famille.isin(choix_commerces)
@@ -151,12 +147,10 @@ groupes, total_proche = chercher_groupes(selection, nb_logements, rayon_groupe,
                                          revenu_cible if viser_revenu else None, tolerance / 100)
 
 # --- Indicateurs ----------------------------------------------------------------------------------------------
-colonnes = st.columns(4)
+colonnes = st.columns(3)
 colonnes[0].metric("Logements trouvés", nombre(len(selection)))
 colonnes[1].metric("Prix médian par nuit", nombre(selection.prix_nuit.median(), " €"))
 colonnes[2].metric("Revenu mensuel médian estimé", nombre(selection.revenu_mois.median(), " €"))
-colonnes[3].metric("Hôtes à une seule annonce",
-                   "–" if selection.empty else f"{selection.hote_particulier.mean():.0%}".replace("%", " %"))
 if selection.empty:
     st.warning("Aucun logement ne respecte tous ces critères. Réduisez un minimum ou agrandissez un rayon.")
 
