@@ -4,6 +4,7 @@ Objectif : une seule source pour le notebook 06a et l'application (spécificatio
 Ordre du calcul : filtrer les logements du profil, noter chaque critère de 0 à 100 parmi les logements retenus
 (rang moyen en cas d'égalité), puis score = Σ poids × note / 100. Les fonctions de filtre prennent `colonne`,
 qui renvoie une colonne à partir de son nom : `F.col` avec Spark, `df.__getitem__` avec pandas.
+Le service confié aux commerces (clés ou bagages) change les commerces comptés comme partenaires.
 """
 
 from pyspark.sql import functions as F
@@ -14,13 +15,31 @@ PARTENAIRES_MIN = 2
 TAUX_ACCEPTATION = 0.10
 COMMISSION = 0.25
 
+# Service confié aux commerces partenaires -> part de chaque type de commerce qui compte comme partenaire.
+# Dépôt de bagages : un restaurant a rarement la place de stocker des valises, il ne compte que pour une part
+# (25 % par défaut, réglable dans l'application).
+SERVICES = {
+    "cles": {"nom": "Remise de clés",
+             "types": {"alimentation": 1.0, "commerce": 1.0, "restauration": 1.0, "pharmacie": 1.0}},
+    "bagages": {"nom": "Dépôt de bagages",
+                "types": {"alimentation": 1.0, "commerce": 1.0, "restauration": None, "pharmacie": 1.0}},
+}
+PART_RESTAURANTS = 0.25
+
+
+def partenaires_cles(colonne, service="cles", part_restaurants=PART_RESTAURANTS):
+    """Commerces partenaires à moins de 300 m, chaque type compté selon le service choisi."""
+    types = SERVICES[service]["types"]
+    return sum((part_restaurants if part is None else part) * colonne(f"nb_cles_{t}_300m") for t, part in types.items())
+
+
 # Critère -> (mesure de gold/annonces_indicateurs, True si une petite valeur est meilleure)
 CRITERES = {
-    "transports": (lambda c: c("distance_station_ferree_m"), True),
-    "revenu": (lambda c: c("revenu_an_90_nuits") / 12, False),
-    "commerces": (lambda c: c("nb_alimentation_300m"), False),
-    "partenaires": (lambda c: c("nb_partenaires_cles_300m") + c("nb_partenaires_linge_500m"), False),
-    "densite": (lambda c: c("nb_actifs_300m"), False),
+    "transports": (lambda c, r: c("distance_station_ferree_m"), True),
+    "revenu": (lambda c, r: c("revenu_an_90_nuits") / 12, False),
+    "commerces": (lambda c, r: c("nb_alimentation_300m") + c("nb_pharmacies_300m"), False),
+    "partenaires": (lambda c, r: partenaires_cles(c, **r) + c("nb_partenaires_linge_500m"), False),
+    "densite": (lambda c, r: c("nb_actifs_300m"), False),
 }
 
 CLIENTS = {
@@ -51,12 +70,12 @@ def verifier_poids(poids):
     assert abs(sum(poids.values()) - 100) < 1e-9, f"Les poids somment à {sum(poids.values())}, pas à 100"
 
 
-def logement_couvert(taux, colonne):
-    """Vrai si le logement a au moins PARTENAIRES_MIN partenaires attendus (commerces clés à 300 m × taux)."""
-    return colonne("nb_partenaires_cles_300m") * taux >= PARTENAIRES_MIN
+def logement_couvert(taux, colonne, service="cles", part_restaurants=PART_RESTAURANTS):
+    """Vrai si le logement a au moins PARTENAIRES_MIN partenaires attendus (partenaires à 300 m × taux)."""
+    return partenaires_cles(colonne, service, part_restaurants) * taux >= PARTENAIRES_MIN
 
 
-def condition_logements(client, colonne, taux=TAUX_ACCEPTATION):
+def condition_logements(client, colonne, taux=TAUX_ACCEPTATION, service="cles", part_restaurants=PART_RESTAURANTS):
     """Filtres communs (actif, numéro valide, prix publié) puis filtres du profil."""
     f = client["filtres"]
     conditions = [colonne("actif"), colonne("categorie_licence") == "numéro valide", ~colonne("prix_impute")]
@@ -69,22 +88,22 @@ def condition_logements(client, colonne, taux=TAUX_ACCEPTATION):
     if "note_min" in f:
         conditions.append(colonne("review_scores_rating") >= f["note_min"])
     if f.get("cles_sans_agence"):
-        conditions.append(colonne("arrivee_autonome") | logement_couvert(taux, colonne))
+        conditions.append(colonne("arrivee_autonome") | logement_couvert(taux, colonne, service, part_restaurants))
     condition = conditions[0]
     for c in conditions[1:]:
         condition = condition & c
     return condition
 
 
-def noter_spark(logements, client, taux=TAUX_ACCEPTATION, poids=None):
+def noter_spark(logements, client, taux=TAUX_ACCEPTATION, poids=None, service="cles", part_restaurants=PART_RESTAURANTS):
     """Logements retenus (DataFrame Spark) avec une note de 0 à 100 par critère et le score du client."""
-    poids = poids or client["poids"]
+    poids, reglages = poids or client["poids"], {"service": service, "part_restaurants": part_restaurants}
     verifier_poids(poids)
-    retenus = logements.filter(condition_logements(client, F.col, taux))
+    retenus = logements.filter(condition_logements(client, F.col, taux, **reglages))
     n = retenus.count()
     for critere, (mesure, petit_est_mieux) in CRITERES.items():
         m = f"mesure_{critere}"
-        retenus = retenus.withColumn(m, mesure(F.col))
+        retenus = retenus.withColumn(m, mesure(F.col, reglages))
         # Rang moyen en cas d'égalité : moyenne du premier et du dernier rang des ex aequo
         rang_min = F.rank().over(Window.orderBy(F.col(m)))
         rang_max = n + 1 - F.rank().over(Window.orderBy(F.col(m).desc()))
@@ -94,14 +113,14 @@ def noter_spark(logements, client, taux=TAUX_ACCEPTATION, poids=None):
     return retenus.withColumn("score", F.round(score, 1))
 
 
-def noter_pandas(logements, client, taux=TAUX_ACCEPTATION, poids=None):
+def noter_pandas(logements, client, taux=TAUX_ACCEPTATION, poids=None, service="cles", part_restaurants=PART_RESTAURANTS):
     """Même calcul que noter_spark, sur un DataFrame pandas (application)."""
-    poids = poids or client["poids"]
+    poids, reglages = poids or client["poids"], {"service": service, "part_restaurants": part_restaurants}
     verifier_poids(poids)
-    retenus = logements[condition_logements(client, logements.__getitem__, taux).fillna(False)].copy()
+    retenus = logements[condition_logements(client, logements.__getitem__, taux, **reglages).fillna(False)].copy()
     n = len(retenus)
     for critere, (mesure, petit_est_mieux) in CRITERES.items():
-        retenus[f"mesure_{critere}"] = mesure(retenus.__getitem__)
+        retenus[f"mesure_{critere}"] = mesure(retenus.__getitem__, reglages)
         note = (retenus[f"mesure_{critere}"].rank(method="average") - 1) / max(n - 1, 1) * 100
         retenus[f"note_{critere}"] = (100 - note if petit_est_mieux else note).round(1)
     retenus["score"] = (sum(poids[c] * retenus[f"note_{c}"] for c in CRITERES) / 100).round(1)

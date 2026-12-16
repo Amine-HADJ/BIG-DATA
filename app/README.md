@@ -2,7 +2,7 @@
 
 Ce document décrit comment l'application doit recommander des logements à une conciergerie : trois profils d'agence, leurs filtres, leurs poids et la construction des groupes.
 
-> **État : spécification, pas encore codée dans l'application.** [`clients.py`](../src/conciergerie/clients.py) l'implémente déjà (`noter_pandas` pour l'application, `noter_spark` pour le notebook `06a`) : l'application doit l'importer plutôt que recopier les poids. L'application actuelle a encore les anciens filtres et classe les groupes par compacité.
+> **État : premier test statique en ligne** (page « Profils clients », `app/pages/1_Profils_clients.py`). [`clients.py`](../src/conciergerie/clients.py) l'implémente déjà (`noter_pandas` pour l'application, `noter_spark` pour le notebook `06a`) : l'application doit l'importer plutôt que recopier les poids. L'application actuelle a encore les anciens filtres et classe les groupes par compacité.
 
 ## Principe
 
@@ -73,11 +73,11 @@ Sur 36 256 logements actifs, 22 406 passent les filtres communs. Il en reste ens
 | Transports | distance à la station de métro, RER, tram ou train la plus proche (`distance_station_ferree_m`) ; plus c'est court, mieux c'est | **50** | 20 | 15 |
 | Revenu | revenu mensuel estimé, plafonné à 90 nuits par an (`revenu_an_90_nuits / 12`) | 15 | **50** | 15 |
 | Commerces du quotidien | commerces alimentaires à moins de 300 m (`nb_alimentation_300m`) | 10 | 10 | 5 |
-| Partenaires possibles | commerces pouvant garder des clés à moins de 300 m et s'occuper du linge à moins de 500 m (`nb_partenaires_cles_300m + nb_partenaires_linge_500m`) | 15 | 5 | **50** |
+| Partenaires possibles | commerces pouvant garder des clés à moins de 300 m (selon le service : pour le dépôt de bagages, les restaurants comptent pour 25 %, réglable) et s'occuper du linge à moins de 500 m (`nb_cles_<type>_300m`, `nb_partenaires_linge_500m`) | 15 | 5 | **50** |
 | Densité | autres logements actifs à moins de 300 m (`nb_actifs_300m`) | 10 | 15 | 15 |
 | **Total** | | **100** | **100** | **100** |
 
-Les pharmacies devraient compter dans les commerces du quotidien, mais `gold/annonces_indicateurs` n'a pas encore cette colonne.
+Les commerces du quotidien comptent les commerces alimentaires et les pharmacies (`nb_alimentation_300m + nb_pharmacies_300m`).
 
 ## Note et score d'un logement
 
