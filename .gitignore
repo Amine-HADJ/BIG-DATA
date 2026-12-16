@@ -30,3 +30,6 @@ derby.log
 # Paquet Python installé en mode éditable
 *.egg-info/
 build/
+
+# Application : versions avec curseurs dynamiques, gardées en local hors du dépôt
+app/_dynamique/

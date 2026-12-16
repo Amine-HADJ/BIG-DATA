@@ -197,7 +197,7 @@ Les imports utilisés par les notebooks restent :
 
 `01_import_donnees.ipynb` lit les dix sources et les écrit dans `data/raw_parquet/` (environ 1 minute). Les contrôles attendus sont 77 149 annonces, 60 845 commerces, 63 922 éléments OSM, 74 974 associations arrêt–ligne, 874 781 DPE et 420 058 lignes DVF.
 
-L’application se lance avec `python app/app.py` (ou le bouton Run de PyCharm sur `app/app.py`), qui démarre Streamlit tout seul ; `streamlit run app/app.py` marche toujours. La page « Profils clients » (3 profils, service clés ou bagages, top 5 des quartiers, 10 logements à contacter) s’ouvre depuis la barre latérale.
+L’application se lance avec `python app/app.py` (ou le bouton Run de PyCharm sur `app/app.py`), qui démarre Streamlit tout seul ; `streamlit run app/app.py` marche toujours. Version actuelle, statique : en haut, le type de client (pour l’instant la conciergerie touristique) avec ses critères et ses poids enregistrés, en lecture seule ; puis le classement et **un groupe** de X logements. Choisir « Groupe 1 » retire tout le reste de la carte : il ne reste que les logements du groupe, ses commerces et ses stations. Pour comprendre le code : `app/app.py`, sections « 2. CALCUL DES POIDS ET CLASSEMENT » (qui appelle `noter_pandas` de `src/conciergerie/clients.py`) et « 3. MÉTHODE DE REGROUPEMENT » (`former_groupe`). Les versions avec curseurs dynamiques sont gardées en local dans `app/_dynamique/`, ignoré par git.
 
 ## Organisation du dépôt
 
@@ -287,7 +287,7 @@ Les résultats sont comparés à des chiffres publics : nombre d’annonces (Air
 | Marché, H1, H3 | `05a_marche_h1_h3` | A | fait | 4 figures |
 | H2, H4 | `05b`, `05c` | B, C | à faire | |
 | Simulation des clients | `06a` | A | 3 clients et comparaison faits (A1 à A3), alignés sur `app/README.md` | `clients.py`, 3 figures |
-| Application | `app/` | D, A | page principale (carte, filtres, groupes) ; **page « Profils clients » : premier test statique des 3 profils** (A) | page principale sur `clean/annonces`, page profils sur le Gold |
+| Application | `app/` | D, A | **version statique** (A) : profil touristique en lecture seule, classement, un groupe et vue du groupe ; versions dynamiques de D et A gardées hors dépôt (`app/_dynamique/`) | sur le Gold |
 
 ### Contrôle de `gold/annonces_indicateurs` (fait par A)
 
@@ -347,7 +347,7 @@ Chaque tâche indique ce qu'elle lit, ce qu'elle produit et le critère qui perm
 | A1 | ✅ fait — Profils, critères, filtres et score dans `clients.py`, alignés sur `app/README.md` | `gold/annonces_indicateurs` | `src/conciergerie/clients.py` (`CLIENTS`, `CRITERES`, `condition_logements`, `noter_spark`, `noter_pandas`) | Spark et pandas donnent les mêmes scores (contrôle dans `06a`) | mer. 14 h |
 | A2 | ✅ fait — Client 1 (touristique) : top 5 des quartiers, 10 logements à contacter, contributions des critères, carte | idem | `06a` section 2, `client1_top5_quartiers.png`, `client1_carte_score.png` | le top 5 est expliqué par ses notes | mer. 17 h |
 | A3 | ✅ fait — Clients 2 et 3, comparaison des trois classements, service clés ou bagages | idem | `06a` section 3, `clients_comparaison_rangs.png` | un tableau montre le rang des mêmes quartiers pour les 3 clients | jeu. 11 h |
-| A3 bis | ✅ fait — Premier test statique dans l'interface : page « Profils clients » simplifiée (2 choix, réglages avancés repliés, service « Aucun », méthode expliquée dans la page), lancement direct par `python app/app.py` | `clients.py`, Gold | `app/pages/1_Profils_clients.py` | même top 5 que `06a` pour les 3 profils | mer. 15 h |
+| A3 bis | ✅ fait — Application statique : profil touristique en lecture seule (filtres et poids), classement, un groupe de X logements, vue du groupe seul avec ses commerces et stations ; lancement direct par `python app/app.py` | `clients.py`, Gold | `app/pages/1_Profils_clients.py` | même top 5 que `06a` pour les 3 profils | mer. 15 h |
 | A4 | Sensibilité : poids ± 10 points, taux de 5, 10 et 25 % | idem | `06a` section 4 | on sait quelle part du top 5 reste stable | jeu. 14 h |
 | A5 | Slides : le client, le marché (H1, H3, évolution), les 3 clients | figures de `05a` et `06a` | 4 slides | relues par l'équipe | jeu. 17 h |
 
@@ -376,9 +376,9 @@ Chaque tâche indique ce qu'elle lit, ce qu'elle produit et le critère qui perm
 | --- | --- | --- | --- | --- | --- |
 | D1 | ✅ fait — Spécification des profils, filtres, poids et groupes | – | `app/README.md` | – | mer. 12 h |
 | D2 | Lire `gold/annonces_indicateurs` au lieu de `clean/annonces` | `gold/annonces_indicateurs` | `app/donnees.py` | même nombre de logements affichés qu'avant | mer. 17 h |
-| D3 | Choix du profil : une première version existe (page « Profils clients », faite par A) ; l'intégrer à la page principale ou la garder comme page à part, et la relier aux groupes | `src/conciergerie/clients.py` | `app/` | top 5 identique à celui de `06a` | jeu. 11 h |
-| D4 | Groupes de X logements au meilleur score moyen (algorithme de `app/README.md`), commission 25 % | idem | `app/groupes.py` | 3 groupes sans logement commun, ou message clair | jeu. 14 h |
-| D5 | Étape 3 : curseurs de poids, score et carte recalculés en direct | idem | `app/app.py` | bouger un curseur change le classement sans relancer | jeu. 17 h |
+| D3 | Profils haut de gamme et sans agence dans la version statique (`PROFILS_DISPONIBLES` dans `app/app.py`), avec leurs critères affichés | `src/conciergerie/clients.py` | `app/app.py` | top 5 identique à celui de `06a` | jeu. 11 h |
+| D4 | Plusieurs groupes sans logement commun et revenu cible S (algorithme de `app/README.md`), à partir de `former_groupe` (section 3 de `app/app.py`) | idem | `app/app.py` | 3 groupes sans logement commun, ou message clair | jeu. 14 h |
+| D5 | Étape 3 : remettre les curseurs (poids, service, taux) à partir des versions gardées dans `app/_dynamique/` | idem | `app/app.py` | bouger un curseur change le classement sans relancer | jeu. 17 h |
 | D6 | Démonstration de 3 minutes (scénario écrit) et slides | – | 2 slides + scénario | répétée une fois | jeu. 18 h |
 
 ### Dépendances et points de rendez-vous
