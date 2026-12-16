@@ -6,6 +6,7 @@ Les fichiers vont dans data/raw/ et sont enregistrés dans le manifeste data/raw
 """
 
 import csv
+import gzip
 import io
 import json
 import time
@@ -121,10 +122,20 @@ def iris():
            record_count=len(json.loads(content)["features"]))
 
 
+# Dates des avis Airbnb (une ligne par avis : listing_id, date), pour suivre le marché dans le temps
+def avis():
+    url = "https://data.insideairbnb.com/france/ile-de-france/paris/2026-09-16/visualisations/reviews.csv"
+    content = gzip.compress(get(url), compresslevel=9)
+    path = RAW / "airbnb" / "reviews.csv.gz"
+    save(path, content)
+    record("airbnb_reviews_dates", path=str(path.relative_to(ROOT)), url=url, license="CC BY 4.0",
+           source_page="https://insideairbnb.com/get-the-data/", snapshot="2026-09-16")
+
+
 if __name__ == "__main__":
     import sys
     # Option : python scripts/download_extra_datasets.py dpe dvf  (seulement certaines sources)
-    jobs = {job.__name__: job for job in [plu, iris, dvf, insee, dpe]}
+    jobs = {job.__name__: job for job in [plu, iris, dvf, insee, dpe, avis]}
     for job in [jobs[name] for name in sys.argv[1:]] or jobs.values():
         print(f"START {job.__name__}", flush=True)
         try:

@@ -141,6 +141,7 @@ Liste d'actions numérotées, dans l'ordre, pour chaque personne. Cocher au fur 
 5. Afficher le top 5 (tableau) et colorer les zones sur la carte selon le score (`ColumnLayer` ou couleur par cellule).
 6. Filtres sur les logements dans la barre latérale, appliqués aux prospects avant les groupes et la liste « 10 logements à contacter » :
    - **prioritaires :** arrondissement (multisélection), revenu annuel plafonné à 90 nuits (`st.slider` min-max sur `revenu_an_90_nuits`), statut de licence (`categorie_licence`, « numéro valide » coché par défaut), exclure les logements au-delà de 90 nuits (`depasse_90_nuits`), arrivée autonome (`arrivee_autonome`), chambres et lits minimum (`bedrooms`, `beds` ; un logement sans nombre de lits est exclu dès qu'un minimum est demandé), parking (`parking`) ;
+   - **taux d'acceptation des partenaires :** curseur déjà en place (1 à 50 %, 10 % par défaut) avec rayon et minimum de partenaires attendus ; quand `gold/zones` sera branché, recalculer `partenaires_attendus = partenaires_possibles × taux` et `score_partenaires` avec ce même curseur ;
    - **bonus (jeudi si le temps le permet) :** commerce partenaire à moins de 300 m (`nb_partenaires_cles_300m > 0`), station à moins de X m (`distance_station_m`), capacité (`accommodates`), lave-linge (`lave_linge`), note minimale (`review_scores_rating`), DPE F-G de la zone (`pct_dpe_f_g`).
 
 **4 h – 6 h 30 : groupes et presse**

@@ -3922,6 +3922,16 @@
         "code_insee_ban",
         "_geopoint"
       ]
+    },
+    "airbnb_reviews_dates": {
+      "status": "downloaded",
+      "downloaded_at_utc": "2026-12-16T09:54:43.302809+00:00",
+      "path": "data/raw/airbnb/reviews.csv.gz",
+      "url": "https://data.insideairbnb.com/france/ile-de-france/paris/2026-09-16/visualisations/reviews.csv",
+      "license": "CC BY 4.0",
+      "source_page": "https://insideairbnb.com/get-the-data/",
+      "snapshot": "2026-09-16",
+      "sha256_csv": "05f4f502b003e854212ccf3ade536a652886547f53cf56c41d68192cf0066b88"
     }
   },
   "purpose": "Paris concierge Datathon: raw sources, no cleaning or revenue claims"
