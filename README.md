@@ -326,7 +326,7 @@ score = Σ poids_i × note_i        avec Σ poids_i = 1
 
 | Client | Besoin | Marché | Partenaires | Accès | Densité | Filtres |
 | --- | --- | --- | --- | --- | --- | --- |
-| **1. Conciergerie qui démarre** | beaucoup de particuliers à démarcher, des logements proches pour des tournées de ménage courtes | 0,35 | 0,15 | 0,15 | 0,35 | hôtes particuliers, logements actifs |
+| **1. Conciergerie touristique** | séjours courts de touristes, logements au pied du métro, du RER ou du tram | 0,35 | 0,10 | 0,40 | 0,15 | hôtes particuliers, logements actifs, durée minimale ≤ 3 nuits, station ferrée à moins de 400 m |
 | **2. Conciergerie haut de gamme** | revenus élevés, voyageurs exigeants, bien desservi | 0,45 | 0,10 | 0,30 | 0,15 | revenu avec règle des 90 nuits ≥ 2 500 € / mois, note ≥ 4,7 |
 | **3. Conciergerie sans agence** | remise des clés uniquement par des commerces partenaires ou l'arrivée autonome | 0,15 | 0,45 | 0,25 | 0,15 | arrivée autonome ou partenaire à moins de 300 m |
 
@@ -341,7 +341,7 @@ Chaque tâche indique ce qu'elle lit, ce qu'elle produit et le critère qui perm
 | # | Tâche | Lit | Produit | Terminé quand | Pour |
 | --- | --- | --- | --- | --- | --- |
 | A1 | ✅ fait — Écrire les 3 profils de client : poids des 4 critères (somme = 1), filtres, taux d'acceptation | – | `src/conciergerie/clients.py` (`CLIENTS`, `score_pondere(poids, colonne)`, `condition_logements(client, colonne, taux)`, `logement_couvert(taux, colonne)` ; `colonne` = `F.col` avec Spark ou `df.__getitem__` avec pandas) | les poids de chaque client somment à 1 (`verifier_poids`) | mer. 14 h |
-| A2 | ✅ fait — Client 1 : score de toutes les zones, top 5 des quartiers et des cellules, 10 logements à contacter (filtres du client, triés par score de leur cellule puis revenu) | `gold/zones`, `gold/annonces_indicateurs` | `notebooks/06_simulation/06a_simulation_clients.ipynb` section 1, carte du score | le top 5 est expliqué par ses notes (quel critère le porte) | mer. 17 h |
+| A2 | ✅ fait — Client 1 (conciergerie touristique) : score de toutes les zones, top 5 des quartiers et des cellules, 10 logements à contacter (filtres du client, triés par score de leur cellule puis revenu) | `gold/zones`, `gold/annonces_indicateurs` | `notebooks/06_simulation/06a_simulation_clients.ipynb` section 1, carte du score | le top 5 est expliqué par ses notes (quel critère le porte) | mer. 17 h |
 | A3 | Clients 2 et 3, comparaison des trois classements, zones en tête pour tous | idem | section 2, figure `clients_top5.png` | un tableau montre le rang des mêmes zones pour les 3 clients | jeu. 11 h |
 | A4 | Sensibilité : poids ± 0,10, taux de 5, 10 et 20 % | idem | section 3 | on sait quelle part du top 5 reste stable | jeu. 14 h |
 | A5 | Slides : le client, le marché (H1, H3, évolution), les 3 clients | figures de `05a` et `06a` | 4 slides | relues par l'équipe | jeu. 17 h |

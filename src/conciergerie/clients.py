@@ -14,12 +14,12 @@ NOTES = {"marche": "score_marche", "partenaires": "score_partenaires", "acces": 
 PARTENAIRES_MIN = 2
 
 CLIENTS = {
-    "demarrage": {
-        "nom": "Conciergerie qui démarre",
-        "besoin": "beaucoup de particuliers à démarcher, des logements proches pour des tournées de ménage courtes",
-        "poids": {"marche": 0.35, "partenaires": 0.15, "acces": 0.15, "densite": 0.35},
+    "touristique": {
+        "nom": "Conciergerie touristique",
+        "besoin": "séjours courts de touristes, logements proches du métro, du RER ou du tram",
+        "poids": {"marche": 0.35, "partenaires": 0.10, "acces": 0.40, "densite": 0.15},
         "taux_acceptation": 0.10,
-        "filtres": {"actif": True, "hote_particulier": True},
+        "filtres": {"actif": True, "hote_particulier": True, "nuits_min_max": 3, "station_ferree_max_m": 400},
     },
     "haut_de_gamme": {
         "nom": "Conciergerie haut de gamme",
@@ -65,6 +65,10 @@ def condition_logements(client, colonne, taux=None):
         conditions.append(colonne("hote_particulier"))
     if f.get("hote_non_professionnel"):
         conditions.append(colonne("nb_annonces_hote") < 10)
+    if "nuits_min_max" in f:
+        conditions.append(colonne("minimum_nights") <= f["nuits_min_max"])
+    if "station_ferree_max_m" in f:
+        conditions.append(colonne("distance_station_ferree_m") <= f["station_ferree_max_m"])
     if "revenu_mois_min" in f:
         conditions.append(colonne("revenu_an_90_nuits") >= 12 * f["revenu_mois_min"])
     if "note_min" in f:
