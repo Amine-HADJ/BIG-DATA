@@ -279,10 +279,10 @@ Les résultats sont comparés à des chiffres publics : nombre d’annonces (Air
 | Étape | Notebook | Responsable | État | Sortie |
 | --- | --- | --- | --- | --- |
 | Nettoyage des annonces | `03a` | A | fait | `clean/annonces` (68 161 logements, poussée) |
-| Nettoyage des points d'intérêt | `03b` | B | fait | `clean/points_interet` (85 490 lieux, non poussée) |
-| Nettoyage des transports | `03c` | B | fait | `clean/stations` (3 589 arrêts, non poussée) |
+| Nettoyage des points d'intérêt | `03b` | B | fait | `clean/points_interet` (85 490 lieux, poussée) |
+| Nettoyage des transports | `03c` | B | fait | `clean/stations` (3 589 arrêts, poussée) |
 | Contexte et zones | `03d` | C | fait | `clean/zones` (80 quartiers + 1 690 cellules, poussée) |
-| Gold des logements | `04a` | B | fait, contrôlé | `gold/annonces_indicateurs` (non poussée) |
+| Gold des logements | `04a` | B | fait, contrôlé | `gold/annonces_indicateurs` (poussée, avec transports ferrés) |
 | Gold des zones (version 1) | `04b` | C | fait | `gold/zones` (1 770 zones, 4 notes + score) |
 | Marché, H1, H3 | `05a_marche_h1_h3` | A | fait | 4 figures |
 | H2, H4 | `05b`, `05c` | B, C | à faire | |
@@ -294,8 +294,7 @@ Les résultats sont comparés à des chiffres publics : nombre d’annonces (Air
 - 68 161 lignes, comme `clean/annonces`, et 68 161 `id` distincts : aucun logement perdu ni dupliqué.
 - Toutes les colonnes du contrat sont présentes ; les colonnes de A sont identiques avant et après l'enrichissement.
 - Valeurs manquantes : seulement celles héritées de A (notes absentes pour les 13 321 logements sans avis, 1 492 `beds`), plus 7 `iris_code` et 123 `zone_cellule_id` en bordure de Paris.
-- **Point à corriger (B) :** `nb_stations_400m` compte aussi les **arrêts de bus** : médiane de 17 arrêts à 400 m et station la plus proche à 92 m. Le critère accès ne distingue alors presque plus les zones. Ajouter `nb_stations_ferrees_400m` et `distance_station_ferree_m` (métro, RER, tram, train) et s'en servir pour la note d'accès.
-- **Point à corriger (B) :** les tables `clean/points_interet`, `clean/stations` et `gold/annonces_indicateurs` ne sont pas sur la branche (`data/clean` et `data/gold` sont ignorés). Les pousser avec `git add -f`, sinon chacun doit relancer `03b`, `03c` et `04a` (environ 5 minutes). Retirer aussi `build/` du dépôt.
+- **Corrigé :** `nb_stations_400m` comptait aussi les arrêts de bus (médiane de 17 à 400 m). `04a` ajoute `nb_stations_ferrees_400m` (médiane 2) et `distance_station_ferree_m` (médiane 208 m, maximum 2,3 km), à utiliser pour la note d'accès. Les tables clean de B et le Gold des logements sont poussés, `build/` est retiré du dépôt.
 
 ## Score pondéré selon les préférences du client
 
@@ -351,8 +350,8 @@ Chaque tâche indique ce qu'elle lit, ce qu'elle produit et le critère qui perm
 
 | # | Tâche | Lit | Produit | Terminé quand | Pour |
 | --- | --- | --- | --- | --- | --- |
-| B1 | Pousser `clean/points_interet`, `clean/stations`, `gold/annonces_indicateurs` (`git add -f`) ; retirer `build/` et l'ajouter au `.gitignore` | – | tables sur la branche | un coéquipier lit les tables sans relancer `03b` à `04a` | mer. 13 h |
-| B2 | Ajouter les transports ferrés seuls : `nb_stations_ferrees_400m`, `distance_station_ferree_m` | `clean/stations` | `04a`, `gold/annonces_indicateurs` | médiane de la distance au ferré entre 200 et 400 m | mer. 15 h |
+| B1 | ✅ fait (A) — Pousser `clean/points_interet`, `clean/stations`, `gold/annonces_indicateurs` (`git add -f`) ; retirer `build/` et l'ajouter au `.gitignore` | – | tables sur la branche | un coéquipier lit les tables sans relancer `03b` à `04a` | mer. 13 h |
+| B2 | ✅ fait (A) — Ajouter les transports ferrés seuls : `nb_stations_ferrees_400m`, `distance_station_ferree_m` | `clean/stations` | `04a`, `gold/annonces_indicateurs` | médiane de la distance au ferré entre 200 et 400 m | mer. 15 h |
 | B3 | H2 : à taille et arrondissement égaux, les services proches augmentent-ils le prix ou la note d'emplacement ? (comparaison par quartiles de commerces et de distance au ferré) | `gold/annonces_indicateurs` | `05b_services_h2.ipynb`, 1 ou 2 figures | conclusion écrite, avec la taille des écarts | jeu. 12 h |
 | B4 | Slides : architecture Raw → Clean → Gold et jointure spatiale par grille | – | 3 slides | relues | jeu. 17 h |
 
