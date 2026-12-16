@@ -4,7 +4,8 @@ Objectif : une seule source pour le notebook 06a et l'application (spécificatio
 Ordre du calcul : filtrer les logements du profil, noter chaque critère de 0 à 100 parmi les logements retenus
 (rang moyen en cas d'égalité), puis score = Σ poids × note / 100. Les fonctions de filtre prennent `colonne`,
 qui renvoie une colonne à partir de son nom : `F.col` avec Spark, `df.__getitem__` avec pandas.
-Le service confié aux commerces (clés ou bagages) change les commerces comptés comme partenaires.
+Le service confié aux commerces (clés, bagages ou aucun) change les commerces comptés comme partenaires ;
+avec « aucun », le critère partenaires disparaît et son poids est réparti sur les autres critères.
 """
 
 from pyspark.sql import functions as F
@@ -15,14 +16,18 @@ PARTENAIRES_MIN = 2
 TAUX_ACCEPTATION = 0.10
 COMMISSION = 0.25
 
-# Service confié aux commerces partenaires -> part de chaque type de commerce qui compte comme partenaire.
+# Service confié aux commerces partenaires -> colonne de gold/annonces_indicateurs et part qui compte.
 # Dépôt de bagages : un restaurant a rarement la place de stocker des valises, il ne compte que pour une part
-# (25 % par défaut, réglable dans l'application).
+# (25 % par défaut, réglable dans l'application). Les pharmacies (toutes) comptent pour les deux services.
+# Aucun : la conciergerie ne confie rien aux commerces.
 SERVICES = {
     "cles": {"nom": "Remise de clés",
-             "types": {"alimentation": 1.0, "commerce": 1.0, "restauration": 1.0, "pharmacie": 1.0}},
+             "types": {"nb_cles_alimentation_300m": 1.0, "nb_cles_commerce_300m": 1.0,
+                       "nb_cles_restauration_300m": 1.0, "nb_pharmacies_300m": 1.0}},
     "bagages": {"nom": "Dépôt de bagages",
-                "types": {"alimentation": 1.0, "commerce": 1.0, "restauration": None, "pharmacie": 1.0}},
+                "types": {"nb_cles_alimentation_300m": 1.0, "nb_cles_commerce_300m": 1.0,
+                          "nb_cles_restauration_300m": None, "nb_pharmacies_300m": 1.0}},
+    "aucun": {"nom": "Aucun", "types": {}},
 }
 PART_RESTAURANTS = 0.25
 
@@ -30,7 +35,15 @@ PART_RESTAURANTS = 0.25
 def partenaires_cles(colonne, service="cles", part_restaurants=PART_RESTAURANTS):
     """Commerces partenaires à moins de 300 m, chaque type compté selon le service choisi."""
     types = SERVICES[service]["types"]
-    return sum((part_restaurants if part is None else part) * colonne(f"nb_cles_{t}_300m") for t, part in types.items())
+    return sum((part_restaurants if part is None else part) * colonne(c) for c, part in types.items())
+
+
+def poids_effectifs(poids, service="cles"):
+    """Sans service confié aux commerces, le poids des partenaires est réparti sur les autres critères."""
+    if service != "aucun":
+        return dict(poids)
+    reste = 100 - poids["partenaires"]
+    return {c: (0 if c == "partenaires" else p * 100 / reste) for c, p in poids.items()}
 
 
 # Critère -> (mesure de gold/annonces_indicateurs, True si une petite valeur est meilleure)
@@ -72,6 +85,8 @@ def verifier_poids(poids):
 
 def logement_couvert(taux, colonne, service="cles", part_restaurants=PART_RESTAURANTS):
     """Vrai si le logement a au moins PARTENAIRES_MIN partenaires attendus (partenaires à 300 m × taux)."""
+    if service == "aucun":
+        return colonne("nb_actifs_300m") < 0  # toujours faux (Spark et pandas) : aucun commerce ne garde les clés
     return partenaires_cles(colonne, service, part_restaurants) * taux >= PARTENAIRES_MIN
 
 
@@ -99,6 +114,7 @@ def noter_spark(logements, client, taux=TAUX_ACCEPTATION, poids=None, service="c
     """Logements retenus (DataFrame Spark) avec une note de 0 à 100 par critère et le score du client."""
     poids, reglages = poids or client["poids"], {"service": service, "part_restaurants": part_restaurants}
     verifier_poids(poids)
+    poids = poids_effectifs(poids, service)
     retenus = logements.filter(condition_logements(client, F.col, taux, **reglages))
     n = retenus.count()
     for critere, (mesure, petit_est_mieux) in CRITERES.items():
@@ -117,6 +133,7 @@ def noter_pandas(logements, client, taux=TAUX_ACCEPTATION, poids=None, service="
     """Même calcul que noter_spark, sur un DataFrame pandas (application)."""
     poids, reglages = poids or client["poids"], {"service": service, "part_restaurants": part_restaurants}
     verifier_poids(poids)
+    poids = poids_effectifs(poids, service)
     retenus = logements[condition_logements(client, logements.__getitem__, taux, **reglages).fillna(False)].copy()
     n = len(retenus)
     for critere, (mesure, petit_est_mieux) in CRITERES.items():

@@ -73,7 +73,7 @@ Sur 36 256 logements actifs, 22 406 passent les filtres communs. Il en reste ens
 | Transports | distance à la station de métro, RER, tram ou train la plus proche (`distance_station_ferree_m`) ; plus c'est court, mieux c'est | **50** | 20 | 15 |
 | Revenu | revenu mensuel estimé, plafonné à 90 nuits par an (`revenu_an_90_nuits / 12`) | 15 | **50** | 15 |
 | Commerces du quotidien | commerces alimentaires à moins de 300 m (`nb_alimentation_300m`) | 10 | 10 | 5 |
-| Partenaires possibles | commerces pouvant garder des clés à moins de 300 m (selon le service : pour le dépôt de bagages, les restaurants comptent pour 25 %, réglable) et s'occuper du linge à moins de 500 m (`nb_cles_<type>_300m`, `nb_partenaires_linge_500m`) | 15 | 5 | **50** |
+| Partenaires possibles | commerces pouvant garder des clés à moins de 300 m, pharmacies comprises, et s'occuper du linge à moins de 500 m. Selon le service : remise de clés (tout compte), dépôt de bagages (restaurants à 25 %, réglable), aucun (critère retiré, poids réparti sur les autres) | 15 | 5 | **50** |
 | Densité | autres logements actifs à moins de 300 m (`nb_actifs_300m`) | 10 | 15 | 15 |
 | **Total** | | **100** | **100** | **100** |
 

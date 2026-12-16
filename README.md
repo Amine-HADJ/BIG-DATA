@@ -310,7 +310,7 @@ La méthode détaillée est dans [`app/README.md`](app/README.md) (spécificatio
 | Transports | `distance_station_ferree_m` (plus courte = mieux) |
 | Revenu | `revenu_an_90_nuits / 12` |
 | Commerces | `nb_alimentation_300m + nb_pharmacies_300m` |
-| Partenaires | partenaires clés à 300 m selon le service + `nb_partenaires_linge_500m` |
+| Partenaires | selon le service : `nb_cles_<type>_300m` + `nb_pharmacies_300m` + `nb_partenaires_linge_500m` |
 | Densité | `nb_actifs_300m` |
 
 ### Les trois clients simulés
@@ -319,11 +319,11 @@ La méthode détaillée est dans [`app/README.md`](app/README.md) (spécificatio
 | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: |
 | **1. Touristique** | courts séjours, voyageurs sans voiture | **50** | 15 | 10 | 15 | 10 | 0 ou 1 chambre, arrivée autonome, séjour minimum ≤ 3 nuits | 6 293 |
 | **2. Haut de gamme** | logements qui rapportent beaucoup | 20 | **50** | 10 | 5 | 15 | note ≥ 4,7 | 16 406 |
-| **3. Sans agence** | pas de local : les commerces gardent les clés | 15 | 15 | 5 | **50** | 15 | arrivée autonome ou logement couvert (≥ 2 partenaires attendus = commerces clés à 300 m × taux) | 19 657 |
+| **3. Sans agence** | pas de local : les commerces gardent les clés | 15 | 15 | 5 | **50** | 15 | arrivée autonome ou logement couvert (≥ 2 partenaires attendus = partenaires à 300 m × taux) | 20 791 (clés) |
 
 Le taux d'acceptation des commerces (10 % par défaut) n'agit que sur le filtre du profil sans agence ; la commission est fixée à 25 %.
 
-**Service confié aux commerces partenaires** (`SERVICES` dans `clients.py`) : pour la **remise de clés**, tous les commerces éligibles comptent ; pour le **dépôt de bagages**, les restaurants ne comptent que pour une part (25 % par défaut, réglable dans l'application), car ils ont rarement la place de garder des valises. Seuls 485 des 6 281 commerces éligibles sont des restaurants : l'effet reste faible (519 logements de moins pour le profil sans agence, même top 5).
+**Service confié aux commerces partenaires** (`SERVICES` dans `clients.py`, choisi dans l'application) : **remise de clés** (commerces éligibles et toutes les pharmacies à 300 m, plus laveries à 500 m) ; **dépôt de bagages** (pareil, mais les restaurants ne comptent que pour 25 %, réglable) ; **aucun** (le critère partenaires est retiré et son poids est réparti sur les autres critères au prorata ; le profil sans agence ne garde alors que les logements à arrivée autonome).
 
 ### Feuille de route
 
@@ -347,7 +347,7 @@ Chaque tâche indique ce qu'elle lit, ce qu'elle produit et le critère qui perm
 | A1 | ✅ fait — Profils, critères, filtres et score dans `clients.py`, alignés sur `app/README.md` | `gold/annonces_indicateurs` | `src/conciergerie/clients.py` (`CLIENTS`, `CRITERES`, `condition_logements`, `noter_spark`, `noter_pandas`) | Spark et pandas donnent les mêmes scores (contrôle dans `06a`) | mer. 14 h |
 | A2 | ✅ fait — Client 1 (touristique) : top 5 des quartiers, 10 logements à contacter, contributions des critères, carte | idem | `06a` section 2, `client1_top5_quartiers.png`, `client1_carte_score.png` | le top 5 est expliqué par ses notes | mer. 17 h |
 | A3 | ✅ fait — Clients 2 et 3, comparaison des trois classements, service clés ou bagages | idem | `06a` section 3, `clients_comparaison_rangs.png` | un tableau montre le rang des mêmes quartiers pour les 3 clients | jeu. 11 h |
-| A3 bis | ✅ fait — Premier test statique dans l'interface : page « Profils clients », lancement direct par `python app/app.py` | `clients.py`, Gold | `app/pages/1_Profils_clients.py` | même top 5 que `06a` pour les 3 profils | mer. 15 h |
+| A3 bis | ✅ fait — Premier test statique dans l'interface : page « Profils clients » simplifiée (2 choix, réglages avancés repliés, service « Aucun », méthode expliquée dans la page), lancement direct par `python app/app.py` | `clients.py`, Gold | `app/pages/1_Profils_clients.py` | même top 5 que `06a` pour les 3 profils | mer. 15 h |
 | A4 | Sensibilité : poids ± 10 points, taux de 5, 10 et 25 % | idem | `06a` section 4 | on sait quelle part du top 5 reste stable | jeu. 14 h |
 | A5 | Slides : le client, le marché (H1, H3, évolution), les 3 clients | figures de `05a` et `06a` | 4 slides | relues par l'équipe | jeu. 17 h |
 
