@@ -197,7 +197,7 @@ Les imports utilisés par les notebooks restent :
 
 `01_import_donnees.ipynb` lit les dix sources et les écrit dans `data/raw_parquet/` (environ 1 minute). Les contrôles attendus sont 77 149 annonces, 60 845 commerces, 63 922 éléments OSM, 74 974 associations arrêt–ligne, 874 781 DPE et 420 058 lignes DVF.
 
-L’application se lance depuis la racine avec `streamlit run app/app.py`.
+L’application se lance avec `python app/app.py` (ou le bouton Run de PyCharm sur `app/app.py`), qui démarre Streamlit tout seul ; `streamlit run app/app.py` marche toujours. La page « Profils clients » (3 profils, service clés ou bagages, top 5 des quartiers, 10 logements à contacter) s’ouvre depuis la barre latérale.
 
 ## Organisation du dépôt
 
@@ -347,7 +347,7 @@ Chaque tâche indique ce qu'elle lit, ce qu'elle produit et le critère qui perm
 | A1 | ✅ fait — Profils, critères, filtres et score dans `clients.py`, alignés sur `app/README.md` | `gold/annonces_indicateurs` | `src/conciergerie/clients.py` (`CLIENTS`, `CRITERES`, `condition_logements`, `noter_spark`, `noter_pandas`) | Spark et pandas donnent les mêmes scores (contrôle dans `06a`) | mer. 14 h |
 | A2 | ✅ fait — Client 1 (touristique) : top 5 des quartiers, 10 logements à contacter, contributions des critères, carte | idem | `06a` section 2, `client1_top5_quartiers.png`, `client1_carte_score.png` | le top 5 est expliqué par ses notes | mer. 17 h |
 | A3 | ✅ fait — Clients 2 et 3, comparaison des trois classements, service clés ou bagages | idem | `06a` section 3, `clients_comparaison_rangs.png` | un tableau montre le rang des mêmes quartiers pour les 3 clients | jeu. 11 h |
-| A3 bis | ✅ fait — Premier test statique dans l'interface : page « Profils clients » | `clients.py`, Gold | `app/pages/1_Profils_clients.py` | même top 5 que `06a` pour les 3 profils | mer. 15 h |
+| A3 bis | ✅ fait — Premier test statique dans l'interface : page « Profils clients », lancement direct par `python app/app.py` | `clients.py`, Gold | `app/pages/1_Profils_clients.py` | même top 5 que `06a` pour les 3 profils | mer. 15 h |
 | A4 | Sensibilité : poids ± 10 points, taux de 5, 10 et 25 % | idem | `06a` section 4 | on sait quelle part du top 5 reste stable | jeu. 14 h |
 | A5 | Slides : le client, le marché (H1, H3, évolution), les 3 clients | figures de `05a` et `06a` | 4 slides | relues par l'équipe | jeu. 17 h |
 

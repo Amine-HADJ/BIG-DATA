@@ -2,7 +2,8 @@
 
 Objectif : filtrer les logements Airbnb de Paris selon le type de bien, les commerces et les transports
 à proximité, puis proposer des groupes de X logements proches dont le revenu mensuel approche un montant S.
-Lancement depuis la racine du projet : streamlit run app/app.py
+Lancement : python app/app.py (ou bouton Run de PyCharm), ou streamlit run app/app.py.
+La page « Profils clients » (app/pages) s'ouvre depuis la barre latérale.
 
 Le taux d'acceptation des commerces partenaires est réglable (10 % par défaut).
 À venir : score des zones et top 5 (gold/zones).
@@ -17,6 +18,13 @@ from shapely.geometry import shape
 from donnees import (CODES_CLES, CODES_LINGE, EQUIPEMENTS, charger_commerces, charger_logements, charger_plu,
                      charger_quartiers, charger_stations, compter_autour, en_metres)
 from groupes import former_groupes
+
+# Lancé avec « python app/app.py » : on relance le fichier avec Streamlit
+if __name__ == "__main__" and not st.runtime.exists():
+    import sys
+    from streamlit.web import cli
+    sys.argv = ["streamlit", "run", __file__, *sys.argv[1:]]
+    sys.exit(cli.main())
 
 # Paramètres d'affichage
 PRIX_MAX = 1000  # borne haute du curseur : à cette valeur, aucun plafond n'est appliqué
