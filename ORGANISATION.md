@@ -161,6 +161,9 @@ Toutes ces colonnes existent déjà dans `clean/annonces` : B les recopie telles
 
 ## Répartition orale validée - Simon, Amine, Yassine, Mehdi
 
+**Attendus du support :** slides lisibles et graphiques, flux de traitement et choix des sources, information nouvelle créée par les croisements, résultats interprétés et apport métier. Les comparaisons H2 restent descriptives ajustées ; le scoring est une aide à la décision. Voir le [fil conducteur détaillé](presentation/deroule_oral.md#fil-conducteur--comment-la-donnée-devient-une-décision).
+
+
 Les responsabilités de développement A/B/C/D restent inchangées. Ce déroulé remplace l'ancien ordre de passage et les anciennes attributions de diapositives. Détail et transitions : [déroulé oral](presentation/deroule_oral.md).
 
 | Ordre | Sujet | Intervenant | Durée |

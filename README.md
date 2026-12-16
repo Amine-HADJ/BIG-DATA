@@ -276,6 +276,9 @@ Les résultats sont comparés à des chiffres publics : nombre d’annonces (Air
 
 ## Soutenance - Répartition nominative
 
+**Fil conducteur : donnée brute → traitement → information nouvelle → décision métier.** Le [guide oral](presentation/deroule_oral.md#fil-conducteur--comment-la-donnée-devient-une-décision) précise les visuels, la valeur ajoutée des croisements, le niveau des statistiques et les limites de l’innovation annoncée.
+
+
 [Déroulé et transitions](presentation/deroule_oral.md), pour **14 min 30 de contenu + 30 s de marge** :
 
 - **Simon :** introduction/problème/enjeux, puis hypothèses (3 min au total).

@@ -16,6 +16,66 @@
 
 Temps total par personne : **Simon 3 min ; Amine 3 min 15 ; Yassine 3 min 30 ; Mehdi 4 min 45**. Mehdi a davantage de temps pour manipuler la démonstration ; une répétition doit confirmer que cela tient.
 
+## Fil conducteur : comment la donnée devient une décision
+
+**Message central :** nous croisons des données publiques dispersées pour construire des indicateurs de proximité, comparer des logements et proposer des groupes adaptés aux priorités d'une conciergerie.
+
+Le jury doit voir, pour chaque résultat : **donnée brute → traitement → information nouvelle → décision métier**. Présenter les choix, les résultats et leurs limites ; les outils techniques servent à expliquer comment nous les obtenons.
+
+### Slides claires et graphiques
+
+Conserver le minutage et les intervenants ci-dessus. Viser **8 à 10 diapositives au total, plus la démonstration**, selon le gabarit collectif. Une idée principale et un visuel lisible par diapositive ; détails techniques et noms de colonnes à l'oral ou en annexe.
+
+| Passage | Visuel conseillé | Ce que le jury doit comprendre |
+| --- | --- | --- |
+| Simon - besoin | Schéma client → difficulté → résultat attendu | Quel problème concret la conciergerie rencontre et quelle décision elle cherche à prendre |
+| Amine - sources | Sources regroupées par besoin et reliées aux indicateurs | Pourquoi Airbnb seul ne suffit pas et pourquoi chaque base complète les autres |
+| Amine - pipeline | Flux Raw → Clean → Gold → scoring → application, avec un zoom grille/haversine | Ce qui est gardé, exclu, corrigé et créé à chaque étape ; contrôles et difficulté des doublons |
+| Simon - hypothèses | Quatre questions courtes associées à leur mesure ou comparaison | Quelles questions nous testons ; une hypothèse non confirmée reste un résultat |
+| Yassine - scoring | Exemple d'un logement : mesures → notes → poids → score | Comment une préférence du client modifie la recommandation et comment l'expliquer |
+| Yassine - groupes/zones | Schéma distinguant zone d'analyse, logements et cercle autour d'un ancrage | Densité locale, faisabilité géographique et groupe de X logements ne désignent pas la même chose |
+| Mehdi - démonstration | Même scénario dans les vues statique et dynamique | Montrer une décision complète : profil → priorités → classement → groupe, plutôt que visiter tous les boutons |
+| Mehdi - interprétation | Comparaison de deux zones et décomposition du score ; graphique H2 existant | Pourquoi une zone est recommandée pour un profil, quels compromis existent et ce que les statistiques confirment ou non |
+| Yassine - conclusion | Trois apports concrets + une limite principale | En quoi les données sont devenues utiles et ce qu'il faudrait valider pour un usage réel |
+
+**À éviter :** captures de code ou tableaux bruts illisibles, accumulation de cartes sans interprétation, longue liste de technologies, classement présenté comme une vérité du marché. Les chiffres proviennent de la version finale exécutée, pas d'un ancien résultat repris de mémoire.
+
+### Ce que les données brutes ne donnaient pas directement
+
+| Données de départ | Traitement | Information créée | Utilité pour une conciergerie |
+| --- | --- | --- | --- |
+| Coordonnées séparées des logements et des transports | Jointure spatiale et distance haversine | Distance au ferré le plus proche, transports dans un rayon | Comparer l'accès autour des logements |
+| Commerces APUR et OSM décrits différemment | Catégories communes, normalisation des noms et rapprochement spatial | Lieux harmonisés et partenaires potentiels à proximité | Préparer la prospection et repérer les services utiles |
+| Positions des annonces actives | Comptage des autres annonces à moins de 300 m | Densité locale de logements actifs | Repérer des concentrations compatibles avec un portefeuille proche |
+| Prix, notes et services observés séparément | Quartiles par arrondissement/capacité, standardisation et contrôle chambres | Associations descriptives comparables entre services, prix et note | Tester une intuition avant de promettre une prime de prix |
+| Indicateurs de chaque logement et priorités d'un client | Filtres, notes comparatives, poids et heuristique de regroupement | Classement expliqué et groupes de logements satisfaisant les contraintes testées | Construire une sélection de prospection adaptée au client |
+| Contours et statistiques territoriales | Rattachement des points aux zones | Contexte du secteur recommandé | Interpréter le résultat au-delà d'un score unique |
+
+Le gain d'information vient des **croisements et des indicateurs dérivés**. Une nouvelle colonne n'est pas forcément un fait supplémentaire observé : un score est un choix de modèle ; un revenu et un nombre de partenaires attendus restent des estimations.
+
+### Niveau des analyses : expliquer précisément ce qui a été fait
+
+- **Statistiques descriptives :** effectifs, proportions, moyennes, médianes, distributions, quartiles et cartes. Elles décrivent le marché observé et la couverture des sources.
+- **Comparaisons ajustées H2 :** groupes de même arrondissement et capacité, quartiles de services, mêmes poids de strates, puis sensibilité avec le nombre de chambres. C'est plus élaboré qu'une simple corrélation globale, mais cela reste descriptif : ni causalité, ni preuve de significativité, ni modèle prédictif.
+- **Scoring multicritère :** transformation des mesures en notes et pondération par profil. C'est un outil de décision explicable, pas une prédiction de rentabilité.
+- **Algorithmique spatiale :** grille, distances et sélection gloutonne des groupes. Elle rend la recommandation calculable ; elle ne garantit pas l'optimum global ni un temps de tournée minimal.
+
+Ne pas annoncer de machine learning, de régression ou d'optimisation exacte si ces méthodes ne sont pas celles réellement exécutées.
+
+### Aspect innovant à défendre
+
+L'originalité du prototype réside dans **l'assemblage métier et son exploitation** : rapprocher logements, commerces partenaires possibles, transports et contexte ; distinguer les profils de conciergeries ; expliquer les recommandations ; former des groupes de logements avec des contraintes concrètes.
+
+Formulation utilisable : « Nous ne proposons pas seulement une carte d'annonces. Nous transformons plusieurs sources ouvertes en une sélection argumentée de logements et de secteurs, adaptée aux priorités d'une conciergerie. »
+
+Il s'agit d'une contribution du projet, pas d'une preuve de nouveauté sur le marché ou de demande commerciale validée. La réduction des coûts de gestion et l'intérêt commercial restent à tester avec de vraies conciergeries.
+
+### Interpréter les résultats, pas seulement les afficher
+
+Mehdi choisit deux ou trois exemples issus de l'exécution finale et suit cette trame : **constat chiffré → indicateur explicatif → intérêt pour le profil → limite**. Par exemple : une zone est mieux classée parce que son accès et ses revenus compensent une densité moindre, selon les poids choisis ; la décomposition du score doit le montrer.
+
+Pour H2, présenter le contraste entre l'intuition de départ et les résultats effectivement observés. « Pas de prime systématique dans nos comparaisons » ne signifie pas « les services ne servent à rien » : le besoin opérationnel de la conciergerie et le prix payé par les voyageurs sont deux questions distinctes.
+
 ## 1. Simon - Problème et enjeux
 
 - Client : une conciergerie de location courte durée à Paris.

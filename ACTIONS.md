@@ -1,5 +1,7 @@
 # Actions à faire — mercredi 16 décembre
 
+> **Priorité oral :** montrer la valorisation des données (source → traitement → information → décision), avec des visuels explicatifs et des résultats commentés. Le [guide collectif](presentation/deroule_oral.md) donne les attendus par intervenant et distingue descriptif, H2 ajustée, scoring et algorithmique spatiale.
+
 > **Oral :** Simon (introduction et hypothèses), Amine (bases et pipeline), Yassine (scoring/groupes et conclusion), Mehdi (démo et interprétation). Le [déroulé nominatif](presentation/deroule_oral.md) remplace les anciennes consignes de passage.
 
 > **Correction 03b :** variantes des noms de pharmacies rapprochées, noms inconnus limités à 10 m avec candidat unique ; 1 226 pharmacies et 85 693 enregistrements POI. Résultats dépendants recalculés. Doublons physiques résiduels possibles ; relancer l’application pour vider le cache.
