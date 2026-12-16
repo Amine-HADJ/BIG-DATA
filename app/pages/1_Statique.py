@@ -36,6 +36,11 @@ MESURES = {"transports": "distance à la station de métro, RER, tram ou train l
            "commerces": "commerces alimentaires et pharmacies à moins de 300 m",
            "partenaires": "commerces pouvant garder les clés (pharmacies comprises) à 300 m, laveries à 500 m",
            "densite": "autres logements actifs à moins de 300 m"}
+# Lieux visés par profil (en plus des filtres de clients.py ; propres à cette page)
+NB_ARRONDISSEMENTS_TOURISTIQUES = 10  # touristique : les arrondissements avec le plus de séjours par km²
+QUANTILE_PRIX_M2 = 0.75               # haut de gamme : quartiers dans le quart le plus cher (prix DVF au m²)
+SERVICES_MIN = {"nb_alimentation_300m": 10, "nb_pharmacies_300m": 1}  # haut de gamme : services à 300 m
+STATION_MAX_M = 400                   # haut de gamme : station de métro, RER, tram ou train à 400 m au plus
 COULEURS_GROUPES = [[200, 40, 50], [230, 110, 30], [40, 110, 200]]
 COULEUR_COMMERCE, COULEUR_STATION = [227, 155, 59], [122, 62, 157]
 
@@ -53,6 +58,21 @@ def charger_logements():
     noms = pd.read_parquet(GOLD_DIR / "zones", columns=["zone_id", "type_zone", "nom"])
     noms = noms[noms.type_zone == "quartier"].rename(columns={"zone_id": "quartier_code", "nom": "nom_quartier"})
     return logements.merge(noms[["quartier_code", "nom_quartier"]], on="quartier_code", how="left")
+
+
+@st.cache_data
+def lieux_vises():
+    """Arrondissements touristiques et quartiers chics, calculés à partir des données."""
+    logements, zones = charger_logements(), pd.read_parquet(GOLD_DIR / "zones")
+    quartiers = zones[zones.type_zone == "quartier"]
+    # Touristique : avis des 12 derniers mois (≈ séjours) par km², par arrondissement
+    sejours = (logements[logements.actif].groupby("arrondissement").number_of_reviews_ltm.sum()
+               / quartiers.groupby("arrondissement").surface_km2.sum())
+    touristiques = sorted(sejours.nlargest(NB_ARRONDISSEMENTS_TOURISTIQUES).index.astype(int))
+    # Haut de gamme : prix médian au m² des ventes (DVF) dans le quart le plus cher
+    seuil = quartiers.prix_m2_median.quantile(QUANTILE_PRIX_M2)
+    chics = quartiers[quartiers.prix_m2_median >= seuil]
+    return touristiques, chics.zone_id.tolist(), sorted(chics.nom), seuil
 
 
 @st.cache_data(show_spinner="Chargement des commerces et des stations…")
@@ -80,20 +100,45 @@ nom_profil = st.selectbox("Type de client", PROFILS_DISPONIBLES, format_func=lam
                           help="Profils enregistrés. Sans agence : à venir.")
 profil = CLIENTS[nom_profil]
 
-filtres = profil["filtres"]
-lignes = [("Logement actif", "au moins un avis sur 12 mois"), ("Numéro d'enregistrement", "valide"),
-          ("Prix", "publié (pas estimé)")]
-if "chambres_max" in filtres:
-    lignes.append(("Chambres", f"{filtres['chambres_max']} au plus (studio ou 1 chambre)"))
-if filtres.get("arrivee_autonome"):
-    lignes.append(("Arrivée", "autonome"))
-if "nuits_min_max" in filtres:
-    lignes.append(("Séjour minimum", f"{filtres['nuits_min_max']} nuits ou moins"))
-if "note_min" in filtres:
-    lignes.append(("Note des voyageurs", f"{filtres['note_min']} / 5 ou plus".replace(".", ",")))
-lignes.append(("Commerces partenaires",
-               f"{SERVICES[SERVICE]['nom'].lower()}, {TAUX_ACCEPTATION:.0%} acceptent".replace("%", " %")))
-criteres_profil = pd.DataFrame(lignes, columns=["Critère enregistré", "Valeur"])
+# Filtres appliqués aux Airbnb, un par un, avec le nombre de logements restants
+@st.cache_data(show_spinner="Application des filtres…")
+def etapes_filtres(nom):
+    logements, f = charger_logements(), CLIENTS[nom]["filtres"]
+    touristiques, chics, noms_chics, seuil = lieux_vises()
+    etapes = [("Logement actif", "au moins un avis sur 12 mois", logements.actif),
+              ("Numéro d'enregistrement", "valide", logements.categorie_licence == "numéro valide"),
+              ("Prix", "publié (pas estimé)", ~logements.prix_impute)]
+    if "chambres_max" in f:
+        etapes.append(("Chambres", f"{f['chambres_max']} au plus", logements.bedrooms <= f["chambres_max"]))
+    if f.get("arrivee_autonome"):
+        etapes.append(("Arrivée", "autonome", logements.arrivee_autonome == True))  # noqa: E712 (valeurs manquantes)
+    if "nuits_min_max" in f:
+        etapes.append(("Séjour minimum", f"{f['nuits_min_max']} nuits ou moins",
+                       logements.minimum_nights <= f["nuits_min_max"]))
+    if "note_min" in f:
+        etapes.append(("Note des voyageurs", f"{f['note_min']} / 5 ou plus".replace(".", ","),
+                       logements.review_scores_rating >= f["note_min"]))
+    # Lieux visés : propres à cette page
+    if nom == "touristique":
+        etapes.append(("Arrondissement touristique",
+                       ", ".join(f"{a}e" for a in touristiques) + " (le plus de séjours par km²)",
+                       logements.arrondissement.isin(touristiques)))
+    if nom == "haut_de_gamme":
+        etapes.append(("Quartier chic", f"prix DVF ≥ {seuil:,.0f} €/m² : {len(noms_chics)} quartiers".replace(",", " "),
+                       logements.quartier_code.isin(chics)))
+        etapes.append(("Services autour", f"≥ {SERVICES_MIN['nb_alimentation_300m']} commerces alimentaires et "
+                       f"≥ {SERVICES_MIN['nb_pharmacies_300m']} pharmacie à 300 m, station à {STATION_MAX_M} m au plus",
+                       (logements.nb_alimentation_300m >= SERVICES_MIN["nb_alimentation_300m"])
+                       & (logements.nb_pharmacies_300m >= SERVICES_MIN["nb_pharmacies_300m"])
+                       & (logements.distance_station_ferree_m <= STATION_MAX_M)))
+    garde, lignes = pd.Series(True, index=logements.index), []
+    for critere, valeur, masque in etapes:
+        garde &= masque.fillna(False).astype(bool)
+        lignes.append((critere, valeur, int(garde.sum())))
+    return pd.DataFrame(lignes, columns=["Filtre", "Valeur", "Logements restants"]), garde
+
+
+criteres_profil, garde_profil = etapes_filtres(nom_profil)
 poids_profil = pd.DataFrame({"Critère": [NOMS_CRITERES[c] for c in CRITERES],
                              "Ce qui est mesuré": [MESURES[c] for c in CRITERES],
                              "Poids": [profil["poids"][c] for c in CRITERES]})
@@ -101,7 +146,12 @@ poids_profil = pd.DataFrame({"Critère": [NOMS_CRITERES[c] for c in CRITERES],
 colonne_filtres, colonne_poids = st.columns([2, 3])
 with colonne_filtres:
     st.markdown(f"**{profil['nom']}** : {profil['besoin']}.")
-    st.dataframe(criteres_profil, hide_index=True, use_container_width=True)
+    st.dataframe(criteres_profil, hide_index=True, use_container_width=True,
+                 column_config={"Logements restants": st.column_config.NumberColumn(format="%d")})
+    st.caption(f"Commerces partenaires : {SERVICES[SERVICE]['nom'].lower()}, "
+               f"{TAUX_ACCEPTATION:.0%} acceptent.".replace("%", " %"))
+    if nom_profil == "haut_de_gamme":
+        st.caption("Quartiers chics : " + ", ".join(lieux_vises()[2]) + ".")
 with colonne_poids:
     st.dataframe(poids_profil[["Critère", "Poids", "Ce qui est mesuré"]], hide_index=True, use_container_width=True,
                  column_config={"Poids": st.column_config.NumberColumn("Poids (sur 100)", format="%d")})
@@ -110,14 +160,16 @@ with colonne_poids:
 # ==============================================================================================================
 # 2. CALCUL DES POIDS ET CLASSEMENT
 #    Le calcul est dans src/conciergerie/clients.py, fonction noter_pandas (même calcul que le notebook 06a) :
-#    a. filtrer les logements du profil ;
+#    a. filtrer les logements du profil (clients.py, plus les lieux visés de la section 1) ;
 #    b. noter chaque critère de 0 à 100 en comparant les logements retenus entre eux (rang) ;
 #    c. score = somme des notes × poids / 100 ;
 #    d. classer les quartiers par score moyen, les logements par score.
 # ==============================================================================================================
 @st.cache_data(show_spinner="Calcul des scores…")
 def classer(nom):
-    return noter_pandas(charger_logements(), CLIENTS[nom], TAUX_ACCEPTATION, service=SERVICE)
+    # Les filtres de lieu de cette page s'ajoutent à ceux de clients.py
+    logements = charger_logements()[etapes_filtres(nom)[1]]
+    return noter_pandas(logements, CLIENTS[nom], TAUX_ACCEPTATION, service=SERVICE)
 
 
 notes = classer(nom_profil)
