@@ -1,5 +1,7 @@
 # Organisation de l'équipe — Datathon Conciergeries Paris
 
+> **Mise à jour du 16 décembre, 12 h 30 :** le score se calcule désormais **par logement, selon le profil du client** (5 critères, poids sur 100, notes après filtre). Méthode : `app/README.md` ; code : `src/conciergerie/clients.py` ; état et répartition des tâches à jour : `README.md`. Les sections sur le score par zone ci-dessous décrivent la version de départ, conservée dans `gold/zones`.
+
 **Objectif :** dire à une conciergerie de location courte durée **où s'implanter à Paris**, avec un score d'opportunité par zone construit sur 4 piliers : marché et prospects, commerces partenaires (hypothèse : 10 % acceptent), accès et services, densité. On y ajoute le contexte réglementaire et immobilier (règle des 90 nuits, DPE, secteur PLU, prix DVF).
 
 **Livrables :** code (notebooks PySpark + application Streamlit) et présentation PDF, à déposer **vendredi 18 décembre, 8 h**. Soutenance de 15 min + 5 min de questions, tout le monde parle.

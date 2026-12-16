@@ -1,5 +1,7 @@
 # Contexte complet du projet — Conciergeries à Paris
 
+> **Mise à jour du 16 décembre, 12 h 30 :** le score se calcule désormais **par logement, selon le profil du client** (5 critères, poids sur 100, notes après filtre). Méthode : `app/README.md` ; code : `src/conciergerie/clients.py` ; état et répartition des tâches à jour : `README.md`. Les sections sur le score par zone ci-dessous décrivent la version de départ, conservée dans `gold/zones`.
+
 > Document de référence de l'équipe : le projet, le client, les hypothèses, les dix sources de données, l'architecture, l'organisation et les règles du datathon. Mis à jour le 16 décembre 2026.
 > Voir aussi : [README.md](README.md) (installation et approche), [ORGANISATION.md](ORGANISATION.md) (rôles, contrats, planning), [presentation/slides_objectif.txt](presentation/slides_objectif.txt) (résumé des diapositives).
 

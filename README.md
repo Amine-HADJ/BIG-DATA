@@ -274,7 +274,7 @@ Le contexte réglementaire et immobilier complète le score : secteur PLU encadr
 
 Les résultats sont comparés à des chiffres publics : nombre d’annonces (AirDNA, Ville de Paris, Apur), part des logements au-delà de 90 et 120 nuits (presse spécialisée), commissions des conciergeries (Xerfi, sites des acteurs). La stabilité du classement est testée en faisant varier les poids et le taux d’acceptation des commerces.
 
-## État du projet (mercredi 16 décembre, 12 h)
+## État du projet (mercredi 16 décembre, 12 h 30)
 
 | Étape | Notebook | Responsable | État | Sortie |
 | --- | --- | --- | --- | --- |
@@ -282,12 +282,12 @@ Les résultats sont comparés à des chiffres publics : nombre d’annonces (Air
 | Nettoyage des points d'intérêt | `03b` | B | fait | `clean/points_interet` (85 490 lieux, poussée) |
 | Nettoyage des transports | `03c` | B | fait | `clean/stations` (3 589 arrêts, poussée) |
 | Contexte et zones | `03d` | C | fait | `clean/zones` (80 quartiers + 1 690 cellules, poussée) |
-| Gold des logements | `04a` | B | fait, contrôlé | `gold/annonces_indicateurs` (poussée, avec transports ferrés) |
+| Gold des logements | `04a` | B | fait, contrôlé | `gold/annonces_indicateurs` (poussée, avec transports ferrés et densité `nb_actifs_300m`) |
 | Gold des zones (version 1) | `04b` | C | fait | `gold/zones` (1 770 zones, 4 notes + score) |
 | Marché, H1, H3 | `05a_marche_h1_h3` | A | fait | 4 figures |
 | H2, H4 | `05b`, `05c` | B, C | à faire | |
-| Simulation des clients | `06a` | A | client 1 fait (A1, A2) | `clients.py`, 2 figures |
-| Application | `app/` | D | carte, filtres, groupes, taux de partenaires | branchée sur `clean/annonces` |
+| Simulation des clients | `06a` | A | client 1 fait (A1, A2), aligné sur `app/README.md` | `clients.py`, 2 figures |
+| Application | `app/` | D | carte, filtres, groupes, taux de partenaires ; spécification des profils écrite (`app/README.md`) | branchée sur `clean/annonces` |
 
 ### Contrôle de `gold/annonces_indicateurs` (fait par A)
 
@@ -296,41 +296,42 @@ Les résultats sont comparés à des chiffres publics : nombre d’annonces (Air
 - Valeurs manquantes : seulement celles héritées de A (notes absentes pour les 13 321 logements sans avis, 1 492 `beds`), plus 7 `iris_code` et 123 `zone_cellule_id` en bordure de Paris.
 - **Corrigé :** `nb_stations_400m` comptait aussi les arrêts de bus (médiane de 17 à 400 m). `04a` ajoute `nb_stations_ferrees_400m` (médiane 2) et `distance_station_ferree_m` (médiane 208 m, maximum 2,3 km), à utiliser pour la note d'accès. Les tables clean de B et le Gold des logements sont poussés, `build/` est retiré du dépôt.
 
-## Score pondéré selon les préférences du client
+## Score selon le profil du client
 
-Le score n'est pas figé : il dépend de ce que veut le client (la conciergerie). Chaque zone (quartier ou cellule de 250 m) et chaque logement reçoivent une note de 0 à 100 sur chaque critère, puis :
+La méthode détaillée est dans [`app/README.md`](app/README.md) (spécification de D) ; [`src/conciergerie/clients.py`](src/conciergerie/clients.py) en est la **seule implémentation**, utilisée par le notebook `06a` (Spark) et par l'application (pandas). Un contrôle de `06a` vérifie que les deux donnent les mêmes scores.
 
-```
-score = Σ poids_i × note_i        avec Σ poids_i = 1
-```
+1. **Filtrer :** filtres communs (logement actif, numéro d'enregistrement valide, prix publié), puis filtres du profil.
+2. **Noter :** 5 critères, chacun ramené à un rang de 0 à 100 **parmi les logements retenus**.
+3. **Pondérer :** `score = Σ poids × note / 100`, les poids d'un profil somment à 100.
+4. **Dézoomer :** score moyen par quartier (au moins 20 logements retenus) pour savoir où s'implanter ; les groupes de X logements sont formés dans l'application.
 
-- **Les notes** sont stockées dans le Gold (`gold/zones`, `gold/annonces_indicateurs`) en **rang centile** (0 = pire zone de Paris, 100 = meilleure), pour que des critères d'unités différentes (euros, mètres, nombres de commerces) soient comparables.
-- **Les poids ne sont jamais stockés** dans le Gold : ils décrivent un client et sont appliqués au moment du calcul (notebook de simulation, puis application).
-- Le pilier partenaires est recalculé avec le taux d'acceptation choisi (`partenaires_possibles × taux`), comme dans l'application.
-
-| Critère (note de 0 à 100) | Calcul | Table |
-| --- | --- | --- |
-| Marché | logements actifs, part d'hôtes particuliers, revenu médian avec la règle des 90 nuits | `gold/zones` |
-| Partenaires | commerces éligibles × taux d'acceptation | `gold/zones` |
-| Accès | stations à moins de 400 m, distance à la station la plus proche | `gold/zones` |
-| Densité | logements actifs au km² | `gold/zones` |
-| Contexte (option) | rendement brut DVF, part de résidences secondaires, malus secteur PLU | `gold/zones` |
-
-### Feuille de route
-
-1. **Un client simulé.** On écrit ses préférences sous forme de poids et de filtres, on calcule le score de toutes les zones, puis on sort son top 5 des zones et ses 10 logements à contacter, avec une explication (quels critères font monter la zone).
-2. **Deux autres clients.** Mêmes données, poids différents : on montre que le classement change, et quelles zones restent en tête pour tous (zones robustes).
-3. **Si le temps le permet : le processus dynamique.** Les poids deviennent des curseurs dans l'application, le score et la carte se recalculent en direct.
+| Critère | Mesure (`gold/annonces_indicateurs`) |
+| --- | --- |
+| Transports | `distance_station_ferree_m` (plus courte = mieux) |
+| Revenu | `revenu_an_90_nuits / 12` |
+| Commerces | `nb_alimentation_300m` |
+| Partenaires | `nb_partenaires_cles_300m + nb_partenaires_linge_500m` |
+| Densité | `nb_actifs_300m` |
 
 ### Les trois clients simulés
 
-| Client | Besoin | Marché | Partenaires | Accès | Densité | Filtres |
-| --- | --- | --- | --- | --- | --- | --- |
-| **1. Conciergerie touristique** | séjours courts de touristes, logements au pied du métro, du RER ou du tram | 0,35 | 0,10 | 0,40 | 0,15 | hôtes particuliers, logements actifs, durée minimale ≤ 3 nuits, station ferrée à moins de 400 m |
-| **2. Conciergerie haut de gamme** | revenus élevés, voyageurs exigeants, bien desservi | 0,45 | 0,10 | 0,30 | 0,15 | revenu avec règle des 90 nuits ≥ 2 500 € / mois, note ≥ 4,7 |
-| **3. Conciergerie sans agence** | remise des clés uniquement par des commerces partenaires ou l'arrivée autonome | 0,15 | 0,45 | 0,25 | 0,15 | arrivée autonome ou partenaire à moins de 300 m |
+| Client | Besoin | Transports | Revenu | Commerces | Partenaires | Densité | Filtres du profil | Logements retenus |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: |
+| **1. Touristique** | courts séjours, voyageurs sans voiture | **50** | 15 | 10 | 15 | 10 | 0 ou 1 chambre, arrivée autonome, séjour minimum ≤ 3 nuits | 6 293 |
+| **2. Haut de gamme** | logements qui rapportent beaucoup | 20 | **50** | 10 | 5 | 15 | note ≥ 4,7 | 16 406 |
+| **3. Sans agence** | pas de local : les commerces gardent les clés | 15 | 15 | 5 | **50** | 15 | arrivée autonome ou logement couvert (≥ 2 partenaires attendus = commerces clés à 300 m × taux) | 19 657 |
 
-Le taux d'acceptation des commerces reste à 10 % pour les trois clients ; un test de sensibilité (5 %, 10 %, 20 %) vérifie que le top 5 tient.
+Le taux d'acceptation des commerces (10 % par défaut) n'agit que sur le filtre du profil sans agence ; la commission est fixée à 25 %.
+
+### Feuille de route
+
+1. **Un client simulé** (fait) : client touristique, top 5 des quartiers et 10 logements à contacter. Top 5 : Bonne-Nouvelle, Faubourg-Montmartre, Porte-Saint-Martin, Arts-et-Métiers, Porte-Saint-Denis, identique à celui de l'application.
+2. **Deux autres clients** : comparaison des classements, quartiers en tête pour tous, sensibilité aux poids et au taux.
+3. **Processus dynamique** : profils et poids réglables dans l'application.
+
+### Rôle de `gold/zones` (C)
+
+Le score des clients se calcule par logement et n'utilise plus les notes de `gold/zones`. La table reste utile pour le **contexte** (DPE, prix au m², rendement brut, résidences secondaires, secteur PLU), pour **H4** et pour les **noms des quartiers**. `score_opportunite` reste le score « équipe » par zone, à présenter comme vue d'ensemble.
 
 ## Répartition des tâches (de mercredi midi à jeudi soir)
 
@@ -340,45 +341,45 @@ Chaque tâche indique ce qu'elle lit, ce qu'elle produit et le critère qui perm
 
 | # | Tâche | Lit | Produit | Terminé quand | Pour |
 | --- | --- | --- | --- | --- | --- |
-| A1 | ✅ fait — Écrire les 3 profils de client : poids des 4 critères (somme = 1), filtres, taux d'acceptation | – | `src/conciergerie/clients.py` (`CLIENTS`, `score_pondere(poids, colonne)`, `condition_logements(client, colonne, taux)`, `logement_couvert(taux, colonne)` ; `colonne` = `F.col` avec Spark ou `df.__getitem__` avec pandas) | les poids de chaque client somment à 1 (`verifier_poids`) | mer. 14 h |
-| A2 | ✅ fait — Client 1 (conciergerie touristique) : score de toutes les zones, top 5 des quartiers et des cellules, 10 logements à contacter (filtres du client, triés par score de leur cellule puis revenu) | `gold/zones`, `gold/annonces_indicateurs` | `notebooks/06_simulation/06a_simulation_clients.ipynb` section 1, carte du score | le top 5 est expliqué par ses notes (quel critère le porte) | mer. 17 h |
-| A3 | Clients 2 et 3, comparaison des trois classements, zones en tête pour tous | idem | section 2, figure `clients_top5.png` | un tableau montre le rang des mêmes zones pour les 3 clients | jeu. 11 h |
-| A4 | Sensibilité : poids ± 0,10, taux de 5, 10 et 20 % | idem | section 3 | on sait quelle part du top 5 reste stable | jeu. 14 h |
+| A1 | ✅ fait — Profils, critères, filtres et score dans `clients.py`, alignés sur `app/README.md` | `gold/annonces_indicateurs` | `src/conciergerie/clients.py` (`CLIENTS`, `CRITERES`, `condition_logements`, `noter_spark`, `noter_pandas`) | Spark et pandas donnent les mêmes scores (contrôle dans `06a`) | mer. 14 h |
+| A2 | ✅ fait — Client 1 (touristique) : top 5 des quartiers, 10 logements à contacter, contributions des critères, carte | idem | `06a` section 2, `client1_top5_quartiers.png`, `client1_carte_score.png` | le top 5 est expliqué par ses notes | mer. 17 h |
+| A3 | Clients 2 et 3, comparaison des trois classements, quartiers en tête pour tous | idem | `06a` section 3, figure de comparaison | un tableau montre le rang des mêmes quartiers pour les 3 clients | jeu. 11 h |
+| A4 | Sensibilité : poids ± 10 points, taux de 5, 10 et 25 % | idem | `06a` section 4 | on sait quelle part du top 5 reste stable | jeu. 14 h |
 | A5 | Slides : le client, le marché (H1, H3, évolution), les 3 clients | figures de `05a` et `06a` | 4 slides | relues par l'équipe | jeu. 17 h |
 
 ### B — Gold des logements et H2
 
 | # | Tâche | Lit | Produit | Terminé quand | Pour |
 | --- | --- | --- | --- | --- | --- |
-| B1 | ✅ fait (A) — Pousser `clean/points_interet`, `clean/stations`, `gold/annonces_indicateurs` (`git add -f`) ; retirer `build/` et l'ajouter au `.gitignore` | – | tables sur la branche | un coéquipier lit les tables sans relancer `03b` à `04a` | mer. 13 h |
-| B2 | ✅ fait (A) — Ajouter les transports ferrés seuls : `nb_stations_ferrees_400m`, `distance_station_ferree_m` | `clean/stations` | `04a`, `gold/annonces_indicateurs` | médiane de la distance au ferré entre 200 et 400 m | mer. 15 h |
-| B3 | H2 : à taille et arrondissement égaux, les services proches augmentent-ils le prix ou la note d'emplacement ? (comparaison par quartiles de commerces et de distance au ferré) | `gold/annonces_indicateurs` | `05b_services_h2.ipynb`, 1 ou 2 figures | conclusion écrite, avec la taille des écarts | jeu. 12 h |
-| B4 | Slides : architecture Raw → Clean → Gold et jointure spatiale par grille | – | 3 slides | relues | jeu. 17 h |
+| B1 | ✅ fait (A) — Tables clean et Gold poussées, `build/` retiré | – | tables sur la branche | lisibles sans relancer `03b` à `04a` | mer. 13 h |
+| B2 | ✅ fait (A) — Transports ferrés seuls et densité : `nb_stations_ferrees_400m`, `distance_station_ferree_m`, `nb_actifs_300m` | `clean/stations`, `clean/annonces` | `04a`, `gold/annonces_indicateurs` | médiane du ferré à 208 m, densité médiane 182 | mer. 15 h |
+| B3 | Ajouter les pharmacies aux commerces du quotidien (`nb_pharmacies_300m`), demandé par `app/README.md` | `clean/points_interet` | `04a` | colonne présente, sans valeur manquante | mer. 17 h |
+| B4 | H2 : à taille et arrondissement égaux, les services proches augmentent-ils le prix ou la note d'emplacement ? | `gold/annonces_indicateurs` | `05b_services_h2.ipynb`, 1 ou 2 figures | conclusion écrite, avec la taille des écarts | jeu. 12 h |
+| B5 | Slides : architecture Raw → Clean → Gold et jointure spatiale par grille | – | 3 slides | relues | jeu. 17 h |
 
 ### C — Gold des zones et H4
 
 | # | Tâche | Lit | Produit | Terminé quand | Pour |
 | --- | --- | --- | --- | --- | --- |
-| C1 | `gold/zones` version 2 : notes de 0 à 100 en rang centile, la note d'accès calculée sur le ferré (après B2), `partenaires_possibles` gardé brut | `gold/annonces_indicateurs`, `clean/zones` | `04b`, `gold/zones` | les 4 notes vont de 0 à 100 ; aucune zone sans note ; poussé avec `git add -f` | mer. 18 h |
-| C2 | Garder `score_opportunite` comme score « équipe » (poids égaux), sans en faire le seul score | idem | `04b` | documenté dans le notebook | mer. 18 h |
-| C3 | H4 : zones avec beaucoup de prospects et peu de partenaires (quadrants note marché × note partenaires) | `gold/zones` | `05c_zones_h4.ipynb`, carte des quadrants | liste des quartiers concernés | jeu. 12 h |
-| C4 | Slides : le score, le contexte réglementaire (PLU, DPE, DVF, résidences secondaires) | – | 3 slides | relues | jeu. 17 h |
+| C1 | `04b` : lire `gold/annonces_indicateurs` (B) au lieu de recalculer stations et partenaires ; accès sur `distance_station_ferree_m` (`clean/stations` contient aussi les bus) | `gold/annonces_indicateurs`, `clean/zones` | `gold/zones` | notes de 0 à 100 ; poussé avec `git add -f` | mer. 18 h |
+| C2 | H4 : quartiers avec beaucoup de prospects et peu de partenaires ou de professionnels | `gold/zones` | `05c_zones_h4.ipynb`, carte | liste des quartiers concernés | jeu. 12 h |
+| C3 | Contexte des quartiers recommandés aux 3 clients (DPE, prix au m², rendement, PLU) | `gold/zones`, top 5 de `06a` | tableau dans `05c` | chaque quartier du top 5 a son contexte | jeu. 14 h |
+| C4 | Slides : contexte réglementaire et immobilier, H4 | – | 3 slides | relues | jeu. 17 h |
 
 ### D — Application
 
 | # | Tâche | Lit | Produit | Terminé quand | Pour |
 | --- | --- | --- | --- | --- | --- |
-| D1 | Lire `gold/annonces_indicateurs` au lieu de `clean/annonces` (compteurs déjà calculés, pas de recalcul au démarrage) | `gold/annonces_indicateurs` | `app/donnees.py` | même nombre de logements affichés qu'avant | mer. 17 h |
-| D2 | Couche « score des zones » sur la carte (couleur selon le score) | `gold/zones` | `app/app.py` | la carte affiche les quartiers ou les cellules colorés | jeu. 11 h |
-| D3 | Choix « Client 1, 2, 3 » qui charge ses poids et ses filtres depuis `clients.py` (même calcul que A) | `src/conciergerie/clients.py` | `app/app.py` | le top 5 de l'appli est identique à celui de `06a` | jeu. 14 h |
-| D4 | Étape 3 : curseurs de poids réglables en direct, score et carte recalculés | idem | `app/app.py` | bouger un curseur change le classement sans relancer | jeu. 17 h |
-| D5 | Démonstration de 3 minutes (scénario écrit) et slides | – | 2 slides + scénario | répétée une fois | jeu. 18 h |
+| D1 | ✅ fait — Spécification des profils, filtres, poids et groupes | – | `app/README.md` | – | mer. 12 h |
+| D2 | Lire `gold/annonces_indicateurs` au lieu de `clean/annonces` | `gold/annonces_indicateurs` | `app/donnees.py` | même nombre de logements affichés qu'avant | mer. 17 h |
+| D3 | Choix du profil : filtres et score avec `clients.noter_pandas` (pas de recopie des poids) | `src/conciergerie/clients.py` | `app/app.py` | top 5 identique à celui de `06a` | jeu. 11 h |
+| D4 | Groupes de X logements au meilleur score moyen (algorithme de `app/README.md`), commission 25 % | idem | `app/groupes.py` | 3 groupes sans logement commun, ou message clair | jeu. 14 h |
+| D5 | Étape 3 : curseurs de poids, score et carte recalculés en direct | idem | `app/app.py` | bouger un curseur change le classement sans relancer | jeu. 17 h |
+| D6 | Démonstration de 3 minutes (scénario écrit) et slides | – | 2 slides + scénario | répétée une fois | jeu. 18 h |
 
 ### Dépendances et points de rendez-vous
 
-- **A2 et D1 dépendent de B1** (tables poussées). En attendant, chacun peut relancer `03b`, `03c` et `04a` en local.
-- **C1 dépend de B2** (fait) pour la note d'accès. Attention : `04b` lit maintenant `clean/stations` de B, qui contient aussi les bus ; filtrer `mode != "Bus"` ou lire `distance_station_ferree_m` de `gold/annonces_indicateurs`.
-- **Note partenaires du client :** avec des rangs centiles, le taux d'acceptation ne change pas `score_partenaires` de C. `06a` la remplace par la part des logements visés qui ont au moins 2 partenaires attendus à 300 m (`logement_couvert`), qui, elle, dépend du taux. D doit utiliser la même règle pour les curseurs (D3, D4).
+- **D3 à D5 dépendent de `clients.py`** : c'est la seule source des profils. Un changement de poids ou de filtre se fait là, puis on relance `06a`.
+- **C1 dépend de B2** (fait).
 - **Nouveau module `clients.py` :** si le paquet est installé en mode standard (`pip install .`), le réinstaller (`python -m pip install --no-deps --no-build-isolation .`) pour pouvoir l'importer.
-- **D3 dépend de A1** : `clients.py` est la seule source des poids, pour que l'appli et le notebook donnent le même classement.
 - **Points d'équipe :** mercredi 18 h (Gold définitifs), jeudi 14 h (résultats des clients et de l'appli), jeudi 18 h (répétition de la présentation, 15 minutes, ordre A, B, C, D).

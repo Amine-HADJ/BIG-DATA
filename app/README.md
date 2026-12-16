@@ -2,7 +2,7 @@
 
 Ce document décrit comment l'application doit recommander des logements à une conciergerie : trois profils d'agence, leurs filtres, leurs poids et la construction des groupes.
 
-> **État : spécification, pas encore codée.** L'application actuelle a encore les anciens filtres et classe les groupes par compacité. Les trois profils sont ceux de [`clients.py`](../src/conciergerie/clients.py), mais leurs filtres et leurs poids diffèrent. L'application suivra ce document ; les écarts sont listés [plus bas](#écarts-avec-clientspy).
+> **État : spécification, pas encore codée dans l'application.** [`clients.py`](../src/conciergerie/clients.py) l'implémente déjà (`noter_pandas` pour l'application, `noter_spark` pour le notebook `06a`) : l'application doit l'importer plutôt que recopier les poids. L'application actuelle a encore les anciens filtres et classe les groupes par compacité.
 
 ## Principe
 
@@ -39,6 +39,7 @@ Un **filtre** est obligatoire : le logement est gardé ou écarté. Un **poids**
 | Filtre | Touristique | Haut de gamme | Sans agence | Colonne |
 | --- | --- | --- | --- | --- |
 | Chambres | 0 ou 1 | – | – | `bedrooms` |
+| Séjour minimum | 3 nuits ou moins (courts séjours) | – | – | `minimum_nights` |
 | Arrivée autonome | oui | – | oui, **ou** logement couvert | `arrivee_autonome` |
 | Note des voyageurs | – | 4,7 ou plus | – | `review_scores_rating` |
 
@@ -61,7 +62,7 @@ Sur 36 256 logements actifs, 22 406 passent les filtres communs. Il en reste ens
 
 | Profil | Logements retenus | Revenu mensuel médian |
 | --- | ---: | ---: |
-| Touristique | 6 799 | 1 311 € |
+| Touristique | 6 293 | 1 338 € |
 | Haut de gamme | 16 406 | 1 425 € |
 | Sans agence (taux de 10 %) | 19 657 | 1 368 € |
 
@@ -73,7 +74,7 @@ Sur 36 256 logements actifs, 22 406 passent les filtres communs. Il en reste ens
 | Revenu | revenu mensuel estimé, plafonné à 90 nuits par an (`revenu_an_90_nuits / 12`) | 15 | **50** | 15 |
 | Commerces du quotidien | commerces alimentaires à moins de 300 m (`nb_alimentation_300m`) | 10 | 10 | 5 |
 | Partenaires possibles | commerces pouvant garder des clés à moins de 300 m et s'occuper du linge à moins de 500 m (`nb_partenaires_cles_300m + nb_partenaires_linge_500m`) | 15 | 5 | **50** |
-| Densité | logements actifs à moins de 300 m (à calculer, absent du Gold) | 10 | 15 | 15 |
+| Densité | autres logements actifs à moins de 300 m (`nb_actifs_300m`) | 10 | 15 | 15 |
 | **Total** | | **100** | **100** | **100** |
 
 Les pharmacies devraient compter dans les commerces du quotidien, mais `gold/annonces_indicateurs` n'a pas encore cette colonne.
@@ -152,21 +153,8 @@ Moyenne des scores par quartier, pour les quartiers d'au moins 20 logements rete
 
 **Ce qu'on peut vérifier :** le calcul d'un logement à la main, la cohérence des logements proposés avec le profil, et la stabilité du classement quand les poids varient. On ne peut pas prouver qu'un quartier est le meilleur dans la réalité.
 
-## Écarts avec `clients.py`
+## Alignement avec `clients.py`
 
-L'application suivra la colonne « Ce document ». `clients.py` et `06a` sont à aligner avec leur responsable (A).
+`clients.py` suit ce document : 5 critères, poids sur 100, notes calculées après le filtre (rang moyen), score par logement puis moyenne par quartier, taux d'acceptation seulement dans le filtre Sans agence, commission de 25 %. Seul ajout : le profil Touristique garde aussi les logements réservables pour **3 nuits ou moins**, pour viser les courts séjours. Le top 5 Touristique de `06a` est identique à celui du tableau ci-dessus.
 
-| Sujet | Ce document | `clients.py` et `06a` |
-| --- | --- | --- |
-| Critères | 5, avec les commerces du quotidien (secondaire dans les trois profils, donc à supprimer si l'on veut simplifier) | 4 |
-| Poids touristique | transports 50, revenu 15, commerces 10, partenaires 15, densité 10 | accès 40, marché 35, partenaires 10, densité 15 |
-| Score | par logement, puis moyenne par quartier | par zone (`gold/zones`), puis logements de ces zones |
-| Notes | après le filtre du profil | sur toutes les zones de Paris |
-| Poids sans agence | partenaires 50, transports 15, revenu 15, densité 15, commerces 5 | partenaires 45, accès 25, marché 15, densité 15 |
-| Filtre touristique | 0 ou 1 chambre, arrivée autonome | séjour minimum de 3 nuits ou moins, station à moins de 400 m |
-| Filtre haut de gamme | note de 4,7 ou plus | même note, et 2 500 € par mois ou plus |
-| Hôtes | tous | particuliers, ou moins de 10 annonces pour le haut de gamme |
-| Taux d'acceptation | agit sur le filtre Sans agence | agit sur ce filtre et sur la note partenaires des zones |
-| Commission | 25 % | 20 % ou 25 % |
-
-Une fois aligné, `clients.py` doit rester la **seule source** des poids et des filtres, pour que l'application et `06a` donnent le même résultat.
+`clients.py` est la **seule source** des poids et des filtres : pour changer un profil, le modifier là, puis relancer `06a`.

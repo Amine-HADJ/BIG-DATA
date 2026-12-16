@@ -1,5 +1,7 @@
 # Actions à faire — mercredi 16 décembre
 
+> **Mise à jour du 16 décembre, 12 h 30 :** le score se calcule désormais **par logement, selon le profil du client** (5 critères, poids sur 100, notes après filtre). Méthode : `app/README.md` ; code : `src/conciergerie/clients.py` ; état et répartition des tâches à jour : `README.md`. Les sections sur le score par zone ci-dessous décrivent la version de départ, conservée dans `gold/zones`.
+
 Liste d'actions numérotées, dans l'ordre, pour chaque personne. Cocher au fur et à mesure. Contexte : [CONTEXTE.md](CONTEXTE.md) ; rôles et relais : [ORGANISATION.md](ORGANISATION.md).
 
 ---
