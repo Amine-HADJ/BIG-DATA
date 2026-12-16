@@ -1,14 +1,14 @@
-"""Page « Mon interface » : où implanter une conciergerie à Paris, et quels logements démarcher en premier.
+"""Page « Statique » : où implanter une conciergerie à Paris, et quels logements démarcher en premier.
 
-Objectif : pour un profil de client enregistré (pour l'instant la conciergerie touristique), afficher ses
-critères en lecture seule, classer les logements par score, puis proposer UN groupe de X logements proches.
-Quand le groupe est choisi, la carte ne garde que ses logements, ses commerces et ses stations.
+Objectif : pour un profil de client enregistré (touristique ou haut de gamme), afficher ses critères en lecture
+seule, classer les logements par score, puis proposer les 3 meilleurs groupes de X logements proches, sans
+logement en commun. Quand un groupe est choisi, la carte ne garde que ses logements, ses commerces et ses stations.
 
-Lancement : python app/app.py (ou bouton Run de PyCharm), puis page « Mon interface » dans la barre latérale.
+Lancement : python app/app.py (ou bouton Run de PyCharm), puis page « Statique » dans la barre latérale.
 
 Où regarder pour comprendre :
 - section « 2. CALCUL DES POIDS ET CLASSEMENT » de ce fichier, et src/conciergerie/clients.py (noter_pandas) ;
-- section « 3. MÉTHODE DE REGROUPEMENT » de ce fichier (fonction former_groupe).
+- section « 3. MÉTHODE DE REGROUPEMENT » de ce fichier (fonction former_groupes).
 La version avec curseurs (ancienne page « Profils clients ») est gardée en local dans app/_dynamique/ (hors du dépôt).
 """
 
@@ -24,8 +24,9 @@ from conciergerie.clients import CLIENTS, COMMISSION, CRITERES, SERVICES, TAUX_A
 from donnees import en_metres
 
 # Paramètres
-PROFILS_DISPONIBLES = ["touristique"]  # haut de gamme et sans agence : à venir
-SERVICE = "cles"                        # service confié aux commerces pour le profil touristique
+PROFILS_DISPONIBLES = ["touristique", "haut_de_gamme"]  # sans agence : à venir
+SERVICE = "cles"                        # service confié aux commerces
+NB_GROUPES = 3                          # groupes proposés
 QUARTIER_MIN = 20                       # logements retenus pour qu'un quartier soit classé
 CENTRES_MAX = 500                       # regroupement : centres essayés, parmi les meilleurs scores
 NOMS_CRITERES = {"transports": "Transports", "revenu": "Revenu", "commerces": "Commerces du quotidien",
@@ -35,9 +36,10 @@ MESURES = {"transports": "distance à la station de métro, RER, tram ou train l
            "commerces": "commerces alimentaires et pharmacies à moins de 300 m",
            "partenaires": "commerces pouvant garder les clés (pharmacies comprises) à 300 m, laveries à 500 m",
            "densite": "autres logements actifs à moins de 300 m"}
-COULEUR_GROUPE, COULEUR_COMMERCE, COULEUR_STATION = [200, 40, 50], [227, 155, 59], [122, 62, 157]
+COULEURS_GROUPES = [[200, 40, 50], [230, 110, 30], [40, 110, 200]]
+COULEUR_COMMERCE, COULEUR_STATION = [227, 155, 59], [122, 62, 157]
 
-st.set_page_config(page_title="Mon interface", layout="wide")
+st.set_page_config(page_title="Statique", layout="wide")
 
 
 def euros(x):
@@ -75,17 +77,23 @@ def dans_rayon(lieux, centre, rayon_m):
 # ==============================================================================================================
 st.title("Où implanter une conciergerie à Paris ?")
 nom_profil = st.selectbox("Type de client", PROFILS_DISPONIBLES, format_func=lambda k: CLIENTS[k]["nom"],
-                          help="Profils enregistrés. Haut de gamme et sans agence : à venir.")
+                          help="Profils enregistrés. Sans agence : à venir.")
 profil = CLIENTS[nom_profil]
 
 filtres = profil["filtres"]
-criteres_profil = pd.DataFrame({
-    "Critère enregistré": ["Logement actif", "Numéro d'enregistrement", "Prix", "Chambres", "Arrivée",
-                           "Séjour minimum", "Commerces partenaires"],
-    "Valeur": ["au moins un avis sur 12 mois", "valide", "publié (pas estimé)",
-               f"{filtres['chambres_max']} au plus (studio ou 1 chambre)", "autonome",
-               f"{filtres['nuits_min_max']} nuits ou moins",
-               f"{SERVICES[SERVICE]['nom'].lower()}, {TAUX_ACCEPTATION:.0%} acceptent".replace("%", " %")]})
+lignes = [("Logement actif", "au moins un avis sur 12 mois"), ("Numéro d'enregistrement", "valide"),
+          ("Prix", "publié (pas estimé)")]
+if "chambres_max" in filtres:
+    lignes.append(("Chambres", f"{filtres['chambres_max']} au plus (studio ou 1 chambre)"))
+if filtres.get("arrivee_autonome"):
+    lignes.append(("Arrivée", "autonome"))
+if "nuits_min_max" in filtres:
+    lignes.append(("Séjour minimum", f"{filtres['nuits_min_max']} nuits ou moins"))
+if "note_min" in filtres:
+    lignes.append(("Note des voyageurs", f"{filtres['note_min']} / 5 ou plus".replace(".", ",")))
+lignes.append(("Commerces partenaires",
+               f"{SERVICES[SERVICE]['nom'].lower()}, {TAUX_ACCEPTATION:.0%} acceptent".replace("%", " %")))
+criteres_profil = pd.DataFrame(lignes, columns=["Critère enregistré", "Valeur"])
 poids_profil = pd.DataFrame({"Critère": [NOMS_CRITERES[c] for c in CRITERES],
                              "Ce qui est mesuré": [MESURES[c] for c in CRITERES],
                              "Poids": [profil["poids"][c] for c in CRITERES]})
@@ -120,35 +128,43 @@ top5["quartier"] = top5.nom_quartier + " (" + top5.arrondissement.astype(str) + 
 
 
 # ==============================================================================================================
-# 3. MÉTHODE DE REGROUPEMENT : un groupe de X logements proches, au meilleur score moyen
+# 3. MÉTHODE DE REGROUPEMENT : les NB_GROUPES meilleurs groupes de X logements proches, sans logement commun
 #    a. chaque logement parmi les CENTRES_MAX meilleurs scores sert tour à tour de centre ;
 #    b. on liste les logements retenus à moins du rayon autour de ce centre (index spatial STRtree) ;
-#    c. le groupe = le centre + les X − 1 voisins au meilleur score ;
-#    d. on garde le groupe au meilleur score moyen.
-#    Méthode gloutonne : rapide, mais sans garantie d'avoir le meilleur groupe possible.
+#    c. groupe candidat = le centre + les X − 1 voisins au meilleur score ;
+#    d. on trie les candidats par score moyen et on garde les meilleurs sans logement en commun.
+#    Méthode gloutonne : rapide, mais sans garantie d'avoir les meilleurs groupes possibles.
 # ==============================================================================================================
-@st.cache_data(show_spinner="Recherche du meilleur groupe…")
-def former_groupe(table, nb, rayon_m):
-    """Meilleur groupe de nb logements dans un rayon de rayon_m mètres autour d'un centre, ou None."""
+@st.cache_data(show_spinner="Recherche des meilleurs groupes…")
+def former_groupes(table, nb, rayon_m, nb_groupes=NB_GROUPES):
+    """Liste d'au plus nb_groupes groupes de nb logements (un DataFrame chacun, le centre en premier)."""
     table = table.reset_index(drop=True)
     x, y = en_metres(table.longitude, table.latitude)
     points = shapely.points(x, y)
     arbre = shapely.STRtree(points)
     scores = table.score.to_numpy()
-    meilleur, meilleur_score = None, -1.0
+
+    # a à c. Un groupe candidat par centre
+    candidats = []
     for centre in np.argsort(-scores)[:CENTRES_MAX]:
         voisins = arbre.query(points[centre], predicate="dwithin", distance=rayon_m)
         voisins = voisins[voisins != centre]
         if len(voisins) < nb - 1:
             continue
-        groupe = np.concatenate([[centre], voisins[np.argsort(-scores[voisins])][:nb - 1]])
-        if scores[groupe].mean() > meilleur_score:
-            meilleur, meilleur_score = groupe, scores[groupe].mean()
-    if meilleur is None:
-        return None
-    groupe = table.iloc[meilleur].copy()
-    groupe["distance_centre_m"] = np.hypot(x[meilleur] - x[meilleur[0]], y[meilleur] - y[meilleur[0]])
-    return groupe
+        membres = np.concatenate([[centre], voisins[np.argsort(-scores[voisins])][:nb - 1]])
+        candidats.append((scores[membres].mean(), membres))
+
+    # d. Les meilleurs candidats sans logement en commun
+    groupes, pris = [], set()
+    for _, membres in sorted(candidats, key=lambda c: -c[0]):
+        if pris.isdisjoint(membres):
+            groupe = table.iloc[membres].copy()
+            groupe["distance_centre_m"] = np.hypot(x[membres] - x[membres[0]], y[membres] - y[membres[0]])
+            groupes.append(groupe)
+            pris.update(membres)
+        if len(groupes) == nb_groupes:
+            break
+    return groupes
 
 
 st.divider()
@@ -156,11 +172,21 @@ reglage_nb, reglage_rayon, reglage_vue = st.columns([1, 1, 2])
 nb_logements = reglage_nb.number_input("Logements dans le groupe (X)", 2, 15, 5)
 rayon = reglage_rayon.number_input("Rayon du groupe (m)", 300, 1500, 400, step=50,
                                    help="300 m minimum : les positions Airbnb sont approximatives.")
-groupe = former_groupe(notes, nb_logements, rayon)
-vue = reglage_vue.radio("Afficher", ["Tout Paris", "Groupe 1"], horizontal=True, disabled=groupe is None)
-if groupe is None:
+groupes = former_groupes(notes, nb_logements, rayon)
+noms_groupes = [f"Groupe {i + 1}" for i in range(len(groupes))]
+vue = reglage_vue.radio("Afficher", ["Tout Paris", *noms_groupes], horizontal=True)
+if not groupes:
     st.warning(f"Aucun groupe de {nb_logements} logements ne tient dans un rayon de {rayon} m. "
                "Réduisez X ou agrandissez le rayon.")
+
+# Revenu et commission de chaque groupe : ils dépendent de X, contrairement aux médianes de tout Paris
+resume = pd.DataFrame({
+    "groupe": noms_groupes,
+    "quartier": [g.nom_quartier.mode().iat[0] if g.nom_quartier.notna().any() else "" for g in groupes],
+    "score": [g.score.mean() for g in groupes],
+    "revenu": [g.mesure_revenu.sum() for g in groupes],
+    "commission": [g.mesure_revenu.sum() * COMMISSION for g in groupes],
+    "etendue": [g.distance_centre_m.max() for g in groupes]})
 
 # --- Indicateurs, carte et tableaux ---------------------------------------------------------------------------
 palette = matplotlib.colormaps["viridis"]
@@ -186,15 +212,23 @@ if vue == "Tout Paris":
                      column_config={"quartier": "Quartier", "logements": "Logements",
                                     "score": st.column_config.ProgressColumn("Score moyen", min_value=0,
                                                                              max_value=100, format="%d")})
-        st.caption("Rouge sur la carte : le groupe 1. Choisissez « Groupe 1 » pour ne garder que lui.")
+        st.subheader(f"Les {len(groupes)} meilleurs groupes de {nb_logements} logements")
+        st.dataframe(resume, hide_index=True, use_container_width=True,
+                     column_config={"groupe": "Groupe", "quartier": "Quartier",
+                                    "score": st.column_config.NumberColumn("Score moyen", format="%.0f"),
+                                    "revenu": st.column_config.NumberColumn("Revenu / mois", format="%.0f €"),
+                                    "commission": st.column_config.NumberColumn(
+                                        f"Commission ({COMMISSION:.0%})".replace("%", " %"), format="%.0f €"),
+                                    "etendue": st.column_config.NumberColumn("Logement le plus loin", format="%.0f m")})
+        st.caption("Choisissez un groupe dans « Afficher » pour ne garder que lui sur la carte.")
     carte = notes[["latitude", "longitude", "score", "nom_quartier", "mesure_revenu"]].copy()
     carte["couleur"] = [[int(255 * v) for v in palette(s / 100)[:3]] + [150] for s in carte.score]
     carte["texte"] = (carte.nom_quartier.fillna("") + " · score " + carte.score.round(0).astype(int).astype(str)
                       + " · " + carte.mesure_revenu.map(euros) + " / mois")
     couches = [couche(carte, "couleur", 25, 2, "logements")]
-    if groupe is not None:
-        couches.append(couche(groupe.assign(texte="Groupe 1 · " + groupe.nom_quartier.fillna("")),
-                              [*COULEUR_GROUPE, 240], 60, 7, "groupe"))
+    for i, g in enumerate(groupes):
+        couches.append(couche(g.assign(texte=f"Groupe {i + 1} · " + g.nom_quartier.fillna("")),
+                              [*COULEURS_GROUPES[i], 240], 60, 7, f"groupe{i + 1}"))
     with droite:
         st.subheader("Score des logements retenus")
         st.pydeck_chart(pdk.Deck(layers=couches, tooltip={"text": "{texte}"}, map_style=pdk.map_styles.CARTO_ROAD,
@@ -203,6 +237,8 @@ if vue == "Tout Paris":
 
 else:
     # Vue du groupe : tout le reste est retiré, il ne reste que ses logements, commerces et stations
+    numero = noms_groupes.index(vue)
+    groupe, COULEUR_GROUPE = groupes[numero], COULEURS_GROUPES[numero]
     centre = groupe.iloc[0]
     commerces, stations = charger_lieux()
     commerces_groupe = dans_rayon(commerces, centre, rayon)
@@ -237,7 +273,7 @@ else:
                                                               zoom=float(15.5 - np.log2(rayon / 400)))),
                     height=520)
 
-    st.subheader("Les logements du groupe")
+    st.subheader(f"Les logements du groupe {numero + 1}")
     tableau = groupe.assign(lien="https://www.airbnb.fr/rooms/" + groupe.id,
                             commission=groupe.mesure_revenu * COMMISSION)
     st.dataframe(tableau[["lien", "nom_quartier", "score", "mesure_revenu", "commission", "mesure_transports",

@@ -2,7 +2,7 @@
 
 Ce document décrit comment l'application doit recommander des logements à une conciergerie : trois profils d'agence, leurs filtres, leurs poids et la construction des groupes.
 
-> **État : deux pages.** Page principale `app/app.py` (D : carte, filtres, groupes au revenu proche de S). Page « Mon interface » `app/pages/1_Mon_interface.py` (A, version statique) : profil touristique en lecture seule, classement par score (section « 2. CALCUL DES POIDS ET CLASSEMENT », qui appelle `clients.noter_pandas`) et un seul groupe (section « 3. MÉTHODE DE REGROUPEMENT », `former_groupe` : le centre et ses X − 1 voisins au meilleur score, sans revenu cible pour l'instant).
+> **État : deux pages.** Page principale `app/app.py` (D : carte, filtres, groupes au revenu proche de S). Page « Statique » `app/pages/1_Statique.py` (A, version statique) : profils touristique et haut de gamme en lecture seule, classement par score (section « 2. CALCUL DES POIDS ET CLASSEMENT », qui appelle `clients.noter_pandas`) et les 3 meilleurs groupes sans logement commun (section « 3. MÉTHODE DE REGROUPEMENT », `former_groupes` : le centre et ses X − 1 voisins au meilleur score, sans revenu cible pour l'instant).
 >
 > **Les filtres et les poids ci-dessous sont plus récents que le code** : [`clients.py`](../src/conciergerie/clients.py), l'application et le notebook `06a` utilisent encore la version précédente (voir [Reste à aligner](#reste-à-aligner)).
 
@@ -179,7 +179,7 @@ La méthode de `clients.py` est la bonne : notes calculées après le filtre, ra
 | `clients.py`, Touristique | retirer le filtre d'arrivée autonome |
 | `clients.py`, Haut de gamme | ajouter le filtre de revenu : 2 500 € par mois ou plus |
 | `clients.py`, Sans agence | remplacer le filtre par 2 partenaires attendus à 200 m, sans arrivée autonome ; mesurer les partenaires à 200 m ; poids 15 / 10 / 20 / 45 / 10 (transports, revenu, commerces, partenaires, densité) |
-| `app/pages/1_Mon_interface.py` | retirer la ligne « Arrivée : autonome », écrite en dur dans le tableau des critères ; ajouter les profils Haut de gamme et Sans agence |
+| `app/pages/1_Statique.py` | retirer la ligne « Arrivée : autonome », écrite en dur dans le tableau des critères ; ajouter les profils Haut de gamme et Sans agence |
 | `06a` et `README.md` principal | relancer la simulation et mettre à jour les résultats |
 
 Les chiffres de ce document ont été calculés à part avec ces règles. Une fois `clients.py` à jour, `06a` doit retrouver les mêmes nombres de logements et les mêmes top 5.
