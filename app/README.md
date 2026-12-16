@@ -2,7 +2,7 @@
 
 Ce document décrit comment l'application doit recommander des logements à une conciergerie : trois profils d'agence, leurs filtres, leurs poids et la construction des groupes.
 
-> **État : deux pages.** Page principale `app/app.py` (D : carte, filtres, groupes au revenu proche de S). Page « Statique » `app/pages/1_Statique.py` (A, version statique) : profils touristique et haut de gamme en lecture seule, classement par score (section « 2. CALCUL DES POIDS ET CLASSEMENT », qui appelle `clients.noter_pandas`) et les 3 meilleurs groupes sans logement commun (section « 3. MÉTHODE DE REGROUPEMENT », `former_groupes` : le centre et ses X − 1 voisins au meilleur score, sans revenu cible pour l'instant).
+> **État : deux pages.** Page principale `app/app.py` (D : carte, filtres, groupes au revenu proche de S). Page « Statique » `app/pages/1_Statique.py` (A, version statique) : 3 profils en lecture seule, classement par score (section « 2. CALCUL DES POIDS ET CLASSEMENT », qui appelle `clients.noter_pandas`) et les 3 meilleurs groupes sans logement commun (section « 3. MÉTHODE DE REGROUPEMENT », `former_groupes` : le centre et ses X − 1 voisins au meilleur score, sans revenu cible pour l'instant).
 >
 > **Les filtres et les poids ci-dessous sont plus récents que le code** : [`clients.py`](../src/conciergerie/clients.py), l'application et le notebook `06a` utilisent encore la version précédente (voir [Reste à aligner](#reste-à-aligner)).
 

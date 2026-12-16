@@ -20,11 +20,12 @@ import shapely
 import streamlit as st
 
 from conciergerie import CLEAN_DIR, GOLD_DIR
-from conciergerie.clients import CLIENTS, COMMISSION, CRITERES, SERVICES, TAUX_ACCEPTATION, noter_pandas
+from conciergerie.clients import (CLIENTS, COMMISSION, CRITERES, PARTENAIRES_MIN, SERVICES, TAUX_ACCEPTATION,
+                                  logement_couvert, noter_pandas)
 from donnees import en_metres
 
 # Paramètres
-PROFILS_DISPONIBLES = ["touristique", "haut_de_gamme"]  # sans agence : à venir
+PROFILS_DISPONIBLES = ["touristique", "haut_de_gamme", "sans_agence"]
 SERVICE = "cles"                        # service confié aux commerces
 NB_GROUPES = 3                          # groupes proposés
 QUARTIER_MIN = 20                       # logements retenus pour qu'un quartier soit classé
@@ -41,6 +42,7 @@ NB_ARRONDISSEMENTS_TOURISTIQUES = 10  # touristique : les arrondissements avec l
 QUANTILE_PRIX_M2 = 0.75               # haut de gamme : quartiers dans le quart le plus cher (prix DVF au m²)
 SERVICES_MIN = {"nb_alimentation_300m": 10, "nb_pharmacies_300m": 1}  # haut de gamme : services à 300 m
 STATION_MAX_M = 400                   # haut de gamme : station de métro, RER, tram ou train à 400 m au plus
+QUANTILE_PARTENAIRES = 0.75           # sans agence : quartiers dans le quart le plus riche en partenaires
 COULEURS_GROUPES = [[200, 40, 50], [230, 110, 30], [40, 110, 200]]
 COULEUR_COMMERCE, COULEUR_STATION = [227, 155, 59], [122, 62, 157]
 
@@ -72,7 +74,14 @@ def lieux_vises():
     # Haut de gamme : prix médian au m² des ventes (DVF) dans le quart le plus cher
     seuil = quartiers.prix_m2_median.quantile(QUANTILE_PRIX_M2)
     chics = quartiers[quartiers.prix_m2_median >= seuil]
-    return touristiques, chics.zone_id.tolist(), sorted(chics.nom), seuil
+    # Sans agence : nombre médian de partenaires possibles (clés à 300 m + linge à 500 m) des logements du quartier
+    actifs = logements[logements.actif]
+    partenaires = (actifs.nb_partenaires_cles_300m + actifs.nb_partenaires_linge_500m).groupby(actifs.quartier_code).median()
+    seuil_partenaires = partenaires.quantile(QUANTILE_PARTENAIRES)
+    riches = partenaires[partenaires >= seuil_partenaires].index
+    noms_riches = sorted(quartiers[quartiers.zone_id.isin(riches)].nom)
+    return (touristiques, chics.zone_id.tolist(), sorted(chics.nom), seuil,
+            list(riches), noms_riches, seuil_partenaires)
 
 
 @st.cache_data(show_spinner="Chargement des commerces et des stations…")
@@ -97,14 +106,14 @@ def dans_rayon(lieux, centre, rayon_m):
 # ==============================================================================================================
 st.title("Où implanter une conciergerie à Paris ?")
 nom_profil = st.selectbox("Type de client", PROFILS_DISPONIBLES, format_func=lambda k: CLIENTS[k]["nom"],
-                          help="Profils enregistrés. Sans agence : à venir.")
+                          help="Profils enregistrés dans src/conciergerie/clients.py.")
 profil = CLIENTS[nom_profil]
 
 # Filtres appliqués aux Airbnb, un par un, avec le nombre de logements restants
 @st.cache_data(show_spinner="Application des filtres…")
 def etapes_filtres(nom):
     logements, f = charger_logements(), CLIENTS[nom]["filtres"]
-    touristiques, chics, noms_chics, seuil = lieux_vises()
+    touristiques, chics, noms_chics, seuil, riches, noms_riches, seuil_partenaires = lieux_vises()
     etapes = [("Logement actif", "au moins un avis sur 12 mois", logements.actif),
               ("Numéro d'enregistrement", "valide", logements.categorie_licence == "numéro valide"),
               ("Prix", "publié (pas estimé)", ~logements.prix_impute)]
@@ -118,6 +127,11 @@ def etapes_filtres(nom):
     if "note_min" in f:
         etapes.append(("Note des voyageurs", f"{f['note_min']} / 5 ou plus".replace(".", ","),
                        logements.review_scores_rating >= f["note_min"]))
+    if f.get("cles_sans_agence"):
+        couvert = logement_couvert(TAUX_ACCEPTATION, lambda c: logements[c], SERVICE)
+        etapes.append(("Remise des clés", f"arrivée autonome, ou au moins {PARTENAIRES_MIN} commerces partenaires attendus"
+                       f" à 300 m ({TAUX_ACCEPTATION:.0%} des commerces acceptent)".replace("%", " %"),
+                       (logements.arrivee_autonome == True) | couvert))  # noqa: E712
     # Lieux visés : propres à cette page
     if nom == "touristique":
         etapes.append(("Arrondissement touristique",
@@ -131,6 +145,10 @@ def etapes_filtres(nom):
                        (logements.nb_alimentation_300m >= SERVICES_MIN["nb_alimentation_300m"])
                        & (logements.nb_pharmacies_300m >= SERVICES_MIN["nb_pharmacies_300m"])
                        & (logements.distance_station_ferree_m <= STATION_MAX_M)))
+    if nom == "sans_agence":
+        etapes.append(("Quartier riche en partenaires",
+                       f"≥ {seuil_partenaires:.0f} partenaires possibles par logement (médiane) : {len(noms_riches)} quartiers",
+                       logements.quartier_code.isin(riches)))
     garde, lignes = pd.Series(True, index=logements.index), []
     for critere, valeur, masque in etapes:
         garde &= masque.fillna(False).astype(bool)
@@ -152,6 +170,8 @@ with colonne_filtres:
                f"{TAUX_ACCEPTATION:.0%} acceptent.".replace("%", " %"))
     if nom_profil == "haut_de_gamme":
         st.caption("Quartiers chics : " + ", ".join(lieux_vises()[2]) + ".")
+    if nom_profil == "sans_agence":
+        st.caption("Quartiers riches en partenaires : " + ", ".join(lieux_vises()[5]) + ".")
 with colonne_poids:
     st.dataframe(poids_profil[["Critère", "Poids", "Ce qui est mesuré"]], hide_index=True, use_container_width=True,
                  column_config={"Poids": st.column_config.NumberColumn("Poids (sur 100)", format="%d")})
