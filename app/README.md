@@ -2,7 +2,7 @@
 
 Ce document décrit comment l'application doit recommander des logements à une conciergerie : trois profils d'agence, leurs filtres, leurs poids et la construction des groupes.
 
-> **État : deux pages.** Page principale `app/app.py` (D, version dynamique) : profil, importance des critères notée de 0 à 5, filtres modifiables, 5 meilleurs quartiers, carte et groupes au meilleur score dont le revenu approche S. Page « Statique » `app/pages/1_Statique.py` (A, version statique) : 3 profils en lecture seule, classement par score (section « 2. CALCUL DES POIDS ET CLASSEMENT », qui appelle `clients.noter_pandas`) et les 3 meilleurs groupes sans logement commun (section « 3. MÉTHODE DE REGROUPEMENT », `former_groupes` : le centre et ses X − 1 voisins au meilleur score, sans revenu cible pour l'instant).
+> **État : deux pages.** Page principale `app/app.py` (D, version dynamique) : profil, importance des critères notée de 0 à 5, filtres modifiables, 5 meilleurs quartiers, carte et groupes au meilleur score, avec un revenu minimum S facultatif. Page « Statique » `app/pages/1_Statique.py` (A, version statique) : 3 profils en lecture seule, classement par score (section « 2. CALCUL DES POIDS ET CLASSEMENT », qui appelle `clients.noter_pandas`) et les 3 meilleurs groupes sans logement commun (section « 3. MÉTHODE DE REGROUPEMENT », `former_groupes` : le centre et ses X − 1 voisins au meilleur score, sans revenu cible pour l'instant).
 >
 > **Les filtres et les poids ci-dessous sont plus récents que la version statique** : les profils `CLIENTS` de [`clients.py`](../src/conciergerie/clients.py), la page « Statique » et le notebook `06a` utilisent encore la version précédente (voir [Reste à aligner](#reste-à-aligner)).
 
@@ -112,7 +112,7 @@ Le profil remplit les notes de départ (`DEPART` dans `clients.py`), modifiables
 - **Seuls les écarts comptent** : 5 partout ou 1 partout donne 20 % à chaque critère. Les poids obtenus sont affichés à côté des notes.
 - **0 retire le critère du score.** Il faut au moins une note supérieure à 0.
 - **Le profil remplit aussi les filtres** décrits plus haut. Pour Sans agence, les partenaires sont comptés à 300 m en attendant la mesure à 200 m dans le Gold.
-- **Le score compare tous les logements retenus dans Paris.** Choisir un arrondissement ne change pas les scores, seulement la carte et les groupes.
+- **Le score compare tous les logements retenus dans Paris.** Choisir un arrondissement ne change pas les scores, seulement la carte et les groupes. Le rang de chaque logement dans la zone est affiché en plus du score.
 
 ## Note et score d'un logement
 
@@ -138,18 +138,18 @@ score = Σ (poids × note) / 100
 
 ## Algorithme des groupes
 
-**Entrées :** les logements notés, le nombre de logements X, le rayon et le revenu mensuel visé S.
+**Entrées :** les logements notés, le nombre de logements X, le rayon et, si le client le demande, un revenu mensuel minimum S.
 
-**Objectif :** le meilleur score moyen, avec exactement X logements, tous à moins du rayon choisi autour d'un logement central, et un revenu total égal à S à 10 % près.
+**Objectif :** le meilleur score moyen, avec exactement X logements, tous à moins du rayon choisi autour d'un logement central, et un revenu total d'au moins S − 10 % si un minimum est demandé.
 
 1. Prendre chaque logement comme **centre**, à tour de rôle.
 2. Lister les logements dans le rayon. S'il y en a moins de X, passer au centre suivant.
 3. Prendre le centre et les X − 1 logements **au meilleur score**.
-4. Si le revenu total est trop loin de S, **échanger un logement à la fois** : parmi les échanges qui atteignent S ± 10 %, choisir celui qui fait perdre le moins de score ; sinon, celui qui rapproche le plus de S.
-5. Écarter le centre si S reste hors d'atteinte.
+4. Si un minimum est demandé et que le revenu total est **trop bas**, **échanger un logement à la fois** : parmi les échanges qui atteignent S − 10 %, choisir celui qui fait perdre le moins de score ; sinon, celui qui augmente le plus le total. Un total supérieur à S est toujours accepté : aucune conciergerie ne refuse un groupe qui rapporte plus.
+5. Écarter le centre si S − 10 % reste hors d'atteinte.
 6. Classer les groupes par **score moyen** et garder les 3 premiers, sans logement en commun.
 
-C'est une méthode **gloutonne** : elle est rapide, mais ne garantit pas le meilleur groupe possible. Si aucun groupe ne convient, l'application le dit et affiche le total le plus proche ; elle n'élargit pas les critères.
+C'est une méthode **gloutonne** : elle est rapide, mais ne garantit pas le meilleur groupe possible. Si aucun groupe ne convient, l'application le dit et affiche le total le plus haut trouvé ; elle n'élargit pas les critères.
 
 Pour chaque groupe, on affiche le revenu, la commission, les distances et les notes qui expliquent la recommandation.
 
@@ -160,7 +160,9 @@ Pour chaque groupe, on affiche le revenu, la commission, les distances et les no
 | Profil, secteur, X, S, rayon du groupe (300 m minimum) | **choisis par l'utilisateur** |
 | Taux d'acceptation des commerces | 10 % par défaut, **réglable dans le profil Sans agence** |
 | Commission | fixée à **25 %** |
-| Écart accepté autour de S | fixé à 10 % |
+| Revenu minimum du groupe S | facultatif, décoché au départ ; accepté à partir de S − 10 %, sans limite au-dessus |
+| Centres essayés | tous les logements retenus de la zone choisie |
+| Avertissement « médianes peu fiables » | moins de 100 logements retenus dans la zone |
 | Rayon des commerces | fixé à 300 m (200 m pour les valises du profil Sans agence, 500 m pour les laveries) |
 | Nombre de stations affiché | à moins de 400 m |
 | Plafond de location | 90 nuits par an |

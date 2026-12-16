@@ -80,23 +80,23 @@ CLIENTS = {
 
 # Page dynamique : réglages de départ de chaque profil, que le client peut ensuite modifier.
 # notes : importance de chaque critère, de 0 (pas important) à NOTE_MAX. filtres : ceux d'app/README.md.
-# revenu_cible : revenu mensuel S visé pour un groupe de 5 logements (environ 5 fois la médiane du profil).
+# revenu_groupe_min : revenu mensuel minimum S proposé pour un groupe de 5 logements (environ 5 fois la médiane).
 NOTE_MAX = 5
 DEPART = {
     "touristique": {
         "notes": {"transports": 5, "revenu": 2, "commerces": 1, "partenaires": 2, "densite": 1},
         "filtres": {"chambres_max": 1, "nuits_min_max": 3},
-        "revenu_cible": 6500,
+        "revenu_groupe_min": 6500,
     },
     "haut_de_gamme": {
         "notes": {"transports": 2, "revenu": 5, "commerces": 1, "partenaires": 1, "densite": 2},
         "filtres": {"note_min": 4.7, "revenu_mois_min": 2500},
-        "revenu_cible": 18000,
+        "revenu_groupe_min": 18000,
     },
     "sans_agence": {
         "notes": {"transports": 2, "revenu": 2, "commerces": 1, "partenaires": 5, "densite": 2},
         "filtres": {"partenaires_min": PARTENAIRES_MIN},
-        "revenu_cible": 6500,
+        "revenu_groupe_min": 6500,
     },
 }
 

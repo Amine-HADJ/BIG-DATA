@@ -2,7 +2,7 @@
 
 Objectif : le client choisit un profil, note de 0 à 5 l'importance de chaque critère et ajuste les filtres.
 L'application en déduit les poids, classe les logements et les quartiers par score, puis propose des groupes
-de X logements proches dont le revenu mensuel approche un montant S.
+de X logements proches, avec un revenu mensuel minimum S si le client le demande.
 Lancement : python app/app.py (ou bouton Run de PyCharm), ou streamlit run app/app.py.
 La page « Statique » (app/pages) s'ouvre depuis la barre latérale.
 
@@ -29,7 +29,7 @@ if __name__ == "__main__" and not st.runtime.exists():
     sys.exit(cli.main())
 
 # Réglages fixes (app/README.md), appliqués sans être modifiables dans l'interface
-TOLERANCE = 0.10  # écart accepté autour du revenu visé S
+TOLERANCE = 0.10  # écart accepté sous le revenu minimum S du groupe
 RAYON_COMMERCES, RAYON_PARTENAIRES, RAYON_STATIONS = 300, 300, 400  # mètres
 
 # Paramètres d'affichage
@@ -38,6 +38,7 @@ COULEURS_GROUPES = [[200, 40, 50], [25, 135, 85], [215, 60, 150]]
 TOUT_PARIS, TOUS_QUARTIERS = "Tout Paris", "Tous les quartiers"
 TYPES = ["Studio", "1 chambre", "2 chambres", "3 chambres", "4 chambres et plus"]
 NUITS_MAX = 365  # séjour minimum : à cette valeur, aucun plafond n'est appliqué
+LOGEMENTS_FIABLES = 100  # en dessous, l'erreur sur le prix médian dépasse environ 10 %
 QUARTIER_MIN = 20  # logements retenus pour qu'un quartier soit classé
 NOMS_CRITERES = {"transports": "Transports", "revenu": "Revenu", "commerces": "Commerces du quotidien",
                  "partenaires": "Commerces partenaires", "densite": "Densité"}
@@ -78,7 +79,7 @@ def appliquer_profil():
     st.session_state.note_min = float(filtres.get("note_min", 0))
     st.session_state.revenu_mois_min = filtres.get("revenu_mois_min", 0)
     st.session_state.partenaires_min = float(filtres.get("partenaires_min", 0))
-    st.session_state.revenu_cible = depart["revenu_cible"]
+    st.session_state.revenu_groupe_min = depart["revenu_groupe_min"]
     st.session_state.climatisation = False
 
 
@@ -127,11 +128,15 @@ with st.sidebar:
     nb_logements = st.number_input("Nombre de logements (X)", 2, 20, 5)
     rayon_groupe = st.slider("Rayon du groupe (m)", 300, 1500, 400, step=50,
                              help="300 m minimum : les positions Airbnb sont approximatives.")
-    viser_revenu = st.checkbox("Viser un revenu mensuel", value=True)
-    revenu_cible = st.number_input("Revenu mensuel du groupe (S, en €)", 500, 200_000, step=500, key="revenu_cible",
-                                   disabled=not viser_revenu, help="Somme des loyers du groupe, avant commission.")
-    st.caption(f"Total accepté à {TOLERANCE * 100:.0f} % près, revenus plafonnés à 90 nuits par an, "
-               f"commission de {COMMISSION * 100:.0f} %.")
+    exiger_revenu = st.checkbox("Exiger un revenu minimum pour le groupe", value=False,
+                                help="Décoché : les groupes sont choisis seulement sur leur score.")
+    revenu_groupe_min = st.number_input("Revenu mensuel minimum du groupe (S, en €)", 500, 200_000, step=500,
+                                        key="revenu_groupe_min", disabled=not exiger_revenu,
+                                        help="Somme des revenus des logements du groupe, avant commission.")
+    if exiger_revenu:
+        st.caption(f"Groupes acceptés à partir de {nombre(revenu_groupe_min * (1 - TOLERANCE), ' €')} "
+                   f"(S − {TOLERANCE * 100:.0f} %), sans limite au-dessus.")
+    st.caption(f"Revenus plafonnés à 90 nuits par an, commission de {COMMISSION * 100:.0f} %.")
 
     st.header("Logement")
     types = st.multiselect("Type", TYPES, key="types", placeholder="Tous")
@@ -161,10 +166,6 @@ with st.sidebar:
     voir_plu = st.checkbox("Secteur PLU encadré", value=False,
                            help="Secteur où les nouveaux hébergements touristiques sont encadrés.")
 
-if poids is None:
-    st.warning("Toutes les notes sont à 0 : donnez au moins 1 à un critère pour calculer un classement.")
-    st.stop()
-
 # --- Filtrage (tout Paris : la zone ne sert qu'à l'affichage et aux groupes) ------------------------------------
 # Filtres communs à tous les profils : logement actif, numéro d'enregistrement valide, prix publié
 masque = logements.actif & (logements.categorie_licence == "numéro valide") & ~logements.prix_impute
@@ -190,6 +191,23 @@ masque &= candidats.partenaires_attendus >= partenaires_min
 if revenu_mois_min > 0:
     masque &= candidats.revenu_mois >= revenu_mois_min
 
+# --- Zone choisie ---------------------------------------------------------------------------------------------
+zone, dans_zone, nom_zone = quartiers, pd.Series(True, index=logements.index), nom_arrondissement(arrondissement)
+if arrondissement != TOUT_PARIS:
+    zone, dans_zone = zone[zone.arrondissement == arrondissement], logements.arrondissement == arrondissement
+if quartier != TOUS_QUARTIERS:
+    zone, dans_zone = zone[zone.quartier == quartier], dans_zone & (logements.quartier == quartier)
+    nom_zone = f"{quartier} ({nom_zone})"
+
+# Toujours affiché, même sans résultat ou sans note
+nb_retenus, nb_annonces = int((masque & dans_zone).sum()), int(dans_zone.sum())
+st.markdown(f"#### {nom_zone} : {nombre(nb_retenus)} logement{'s' if nb_retenus > 1 else ''} "
+            f"retenu{'s' if nb_retenus > 1 else ''} sur {nombre(nb_annonces)} annonces")
+
+if poids is None:
+    st.warning("Toutes les notes sont à 0 : donnez au moins 1 à un critère pour calculer un classement.")
+    st.stop()
+
 # --- Score ----------------------------------------------------------------------------------------------------
 # Chaque logement est comparé à tous les logements retenus dans Paris : le score ne dépend pas de la zone affichée
 retenus = noter_retenus(candidats[masque], poids)
@@ -197,36 +215,34 @@ par_quartier = (retenus.groupby(["quartier", "arrondissement"])
                 .agg(nb=("score", "size"), score=("score", "mean")).reset_index())
 top_quartiers = par_quartier[par_quartier.nb >= QUARTIER_MIN].nlargest(5, "score")
 
-zone, selection = quartiers, retenus
-if arrondissement != TOUT_PARIS:
-    zone, selection = [df[df.arrondissement == arrondissement] for df in (zone, selection)]
-if quartier != TOUS_QUARTIERS:
-    zone, selection = [df[df.quartier == quartier] for df in (zone, selection)]
+selection = retenus[dans_zone[retenus.index]].copy()
+selection["rang"] = selection.score.rank(ascending=False, method="min").astype(int)  # 1 = meilleur de la zone
 
 
 # --- Groupes --------------------------------------------------------------------------------------------------
 @st.cache_data(show_spinner="Recherche des groupes…", max_entries=50)
-def chercher_groupes(table, nb, rayon_m, cible, ecart):
-    return former_groupes(table, nb, rayon_m, cible, ecart)
+def chercher_groupes(table, nb, rayon_m, revenu_min, tolerance):
+    return former_groupes(table, nb, rayon_m, revenu_min, tolerance)
 
 
-groupes, total_proche = chercher_groupes(selection, nb_logements, rayon_groupe,
-                                         revenu_cible if viser_revenu else None, TOLERANCE)
+groupes, total_max = chercher_groupes(selection, nb_logements, rayon_groupe,
+                                      revenu_groupe_min if exiger_revenu else None, TOLERANCE)
 
 # --- Indicateurs ----------------------------------------------------------------------------------------------
-colonnes = st.columns(4)
-colonnes[3].metric(f"Partenaires attendus à {RAYON_PARTENAIRES} m (médiane)",
+colonnes = st.columns(3)
+colonnes[2].metric(f"Partenaires attendus à {RAYON_PARTENAIRES} m (médiane)",
                    "–" if selection.empty else f"{selection.partenaires_attendus.median():.1f}".replace(".", ","),
                    help=f"Avec {taux_partenaires:.0%} d'acceptation.".replace("%", " %"))
-colonnes[0].metric("Logements trouvés", nombre(len(selection)))
-colonnes[1].metric("Prix médian par nuit", nombre(selection.prix_nuit.median(), " €"))
-colonnes[2].metric("Revenu mensuel médian estimé", nombre(selection.revenu_mois.median(), " €"))
+colonnes[0].metric("Prix médian par nuit", nombre(selection.prix_nuit.median(), " €"))
+colonnes[1].metric("Revenu mensuel médian estimé", nombre(selection.revenu_mois.median(), " €"))
+if 0 < len(selection) < LOGEMENTS_FIABLES:
+    st.warning(f"Moins de {LOGEMENTS_FIABLES} logements correspondent à ces critères : le prix et le revenu médians "
+               "sont peu fiables. Élargissez la zone ou assouplissez un filtre.")
 if selection.empty:
-    st.warning("Aucun logement ne respecte tous ces critères. Réduisez un minimum ou agrandissez un rayon.")
-
-elif not groupes and total_proche is not None:
-    st.warning(f"Aucun groupe de {nb_logements} logements n'atteint {nombre(revenu_cible, ' €')} par mois à "
-               f"{TOLERANCE * 100:.0f} % près. Le total le plus proche trouvé est {nombre(total_proche, ' €')}.")
+    st.warning("Aucun logement ne respecte tous ces critères. Élargissez la zone ou assouplissez un filtre.")
+elif not groupes and total_max is not None:
+    st.warning(f"Aucun groupe de {nb_logements} logements n'atteint {nombre(revenu_groupe_min, ' €')} par mois à "
+               f"{TOLERANCE * 100:.0f} % près. Le total le plus haut trouvé est {nombre(total_max, ' €')}.")
 elif not groupes:
     st.warning(f"Aucun groupe de {nb_logements} logements ne tient dans un rayon de {rayon_groupe} m avec ces "
                "critères. Réduisez X, agrandissez le rayon ou assouplissez les filtres.")
@@ -302,7 +318,7 @@ elif voir_commerces:
 def details_logement(l):
     type_bien = "Studio" if l.chambres == 0 else f"Chambres : {nombre(l.chambres)}"
     return "\n".join([
-        f"Score : {l.score:.0f} / 100",
+        f"Score : {l.score:.0f} / 100 · rang {nombre(l.rang)} sur {nombre(len(selection))} dans la zone",
         f"{type_bien} · Lits : {nombre(l.lits)} · Voyageurs : {nombre(l.voyageurs)}",
         f"Prix : {nombre(l.prix_nuit, ' € / nuit')}",
         f"Revenu estimé : {nombre(l.revenu_mois, ' € / mois')}" + " (plafond 90 nuits)",
@@ -356,12 +372,14 @@ st.pydeck_chart(pdk.Deck(layers=couches, initial_view_state=vue, tooltip=infobul
 def tableau_logements(df, colonnes_en_plus=()):
     df = df.assign(lien="https://www.airbnb.fr/rooms/" + df.id)
     st.dataframe(
-        df[["lien", "quartier", "score", "chambres", "lits", "voyageurs", "prix_nuit", "revenu_mois", *colonnes_en_plus,
+        df[["lien", "quartier", "score", "rang", "chambres", "lits", "voyageurs", "prix_nuit", "revenu_mois", *colonnes_en_plus,
             "nuits_an", "parking", "note", "nb_commerces", "nb_stations", "partenaires_attendus"]],
         hide_index=True,
         column_config={
             "lien": st.column_config.LinkColumn("Annonce", display_text="Ouvrir"),
             "quartier": "Quartier", "score": st.column_config.NumberColumn("Score", format="%.0f"),
+            "rang": st.column_config.NumberColumn("Rang dans la zone",
+                                                  help=f"Sur {nombre(len(selection))} logements retenus."),
             "chambres": "Chambres", "lits": "Lits", "voyageurs": "Voyageurs",
             "prix_nuit": st.column_config.NumberColumn("Prix / nuit", format="%.0f €"),
             "revenu_mois": st.column_config.NumberColumn("Revenu estimé / mois", format="%.0f €"),
@@ -381,10 +399,10 @@ if groupes:
         for onglet, groupe in zip(st.tabs(noms_groupes), groupes):
             with onglet:
                 total = groupe.revenu_mois.sum()
-                ecart = f"{total / revenu_cible - 1:+.1%} par rapport à S".replace(".", ",").replace("%", " %")
+                ecart = f"{total / revenu_groupe_min - 1:+.0%} par rapport au minimum".replace("%", " %")
                 fiche = st.columns(5)
                 fiche[0].metric("Revenu mensuel estimé", nombre(total, " €"),
-                                ecart if viser_revenu else None, delta_color="off")
+                                ecart if exiger_revenu else None, delta_color="off")
                 fiche[1].metric("Commission mensuelle", nombre(total * COMMISSION, " €"))
                 fiche[2].metric("Logement le plus éloigné", nombre(groupe.distance_ancrage_m.max(), " m"),
                                 help="Distance au centre, à partir de positions approximatives.")
@@ -394,7 +412,7 @@ if groupes:
                 tableau_logements(groupe.assign(commission_mois=groupe.revenu_mois * COMMISSION),
                                   ["commission_mois", "distance_ancrage_m"])
 
-with st.expander(f"Tous les logements trouvés ({nombre(len(selection))})"):
+with st.expander(f"Tous les logements retenus ({nombre(len(selection))})"):
     st.caption("Les 200 premiers, par score décroissant.")
     tableau_logements(selection.sort_values("score", ascending=False).head(200))
 

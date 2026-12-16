@@ -289,7 +289,7 @@ Les résultats sont comparés à des chiffres publics : nombre d’annonces (Air
 | H2 — services, prix et note d'emplacement | `05b_services_h2` | B | exécuté et contrôlé localement ; à committer/pousser | 2 figures, conclusion, sensibilité avec chambres |
 | H4 — zones à prospecter | `05c` | C | à faire selon la répartition | |
 | Simulation des clients | `06a` | A | 3 clients et comparaison faits (A1 à A3), alignés sur `app/README.md` | `clients.py`, 3 figures |
-| Application | `app/` | D, A | page principale (D : carte, filtres, groupes) ; page « Statique » (A : 3 profils en lecture seule, score, 3 groupes et vue d'un groupe seul) | page principale sur `clean/annonces`, « Statique » sur le Gold |
+| Application | `app/` | D, A | page principale (D, dynamique : profil, importance des critères de 0 à 5, score, top 5 des quartiers, carte, groupes) ; page « Statique » (A : 3 profils en lecture seule, score, 3 groupes et vue d'un groupe seul) | les deux pages lisent le Gold |
 
 ### Contrôle de `gold/annonces_indicateurs` (fait par A)
 
@@ -390,9 +390,9 @@ Chaque tâche indique ce qu'elle lit, ce qu'elle produit et le critère qui perm
 | # | Tâche | Lit | Produit | Terminé quand | Pour |
 | --- | --- | --- | --- | --- | --- |
 | D1 | ✅ fait — Spécification des profils, filtres, poids et groupes | – | `app/README.md` | – | mer. 12 h |
-| D2 | Lire `gold/annonces_indicateurs` au lieu de `clean/annonces` | `gold/annonces_indicateurs` | `app/donnees.py` | même nombre de logements affichés qu'avant | mer. 17 h |
-| D4 | Relier les deux pages : réutiliser ses groupes (revenu cible S, sans logement commun) dans « Statique » à la place de `former_groupes` (section 3), ou le score dans la page principale | idem | `app/app.py`, `app/pages/1_Statique.py` | 3 groupes sans logement commun, ou message clair | jeu. 14 h |
-| D5 | Étape 3 : curseurs (poids, service, taux) dans « Statique », à partir de la version gardée par A dans `app/_dynamique/` | idem | `app/pages/1_Statique.py` | bouger un curseur change le classement sans relancer | jeu. 17 h |
+| D2 | ✅ fait — Lire `gold/annonces_indicateurs` au lieu de `clean/annonces` | `gold/annonces_indicateurs` | `app/donnees.py` | même nombre de logements affichés qu'avant | mer. 17 h |
+| D4 | ✅ fait — Score de `clients.py` dans la page principale : groupes au meilleur score, revenu minimum S facultatif, sans logement commun. Reste possible : utiliser la même fonction de groupes dans « Statique » | idem | `app/app.py`, `app/pages/1_Statique.py` | 3 groupes sans logement commun, ou message clair | jeu. 14 h |
+| D5 | ✅ fait sur la page principale — Importance des critères de 0 à 5, transformée en poids (`poids_depuis_notes`), et taux d'acceptation pour le profil sans agence. Le choix du service n'y est pas | idem | `app/app.py` | bouger un curseur change le classement sans relancer | jeu. 17 h |
 | D6 | Démonstration de 3 minutes (scénario écrit) et slides | – | 2 slides + scénario | répétée une fois | jeu. 18 h |
 
 ### Dépendances et points de rendez-vous
