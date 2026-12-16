@@ -6,6 +6,8 @@
 
 **Livrables :** code (notebooks PySpark + application Streamlit) et présentation PDF, à déposer **vendredi 18 décembre, 8 h**. Soutenance de 15 min + 5 min de questions, tout le monde parle.
 
+> **Oral :** nouvelle répartition nominative validée ; voir le [déroulé de 15 minutes](presentation/deroule_oral.md). Les plannings techniques A/B/C/D ci-dessous restent une trace du travail de développement.
+
 ## Point d'avancement B — 16 décembre 2026
 
 La répartition active reste celle du [README](README.md#b--gold-des-logements-et-h2) ; le planning horaire ci-dessous décrit le cadrage initial.
@@ -16,9 +18,11 @@ La répartition active reste celle du [README](README.md#b--gold-des-logements-e
 | B4 — H2 | `05b_services_h2.ipynb` exécuté ; 25 470 annonces, 107 strates arrondissement/capacité ; 2 figures ; contrôle chambres et reproduction pandas | Relecture équipe, commit/push des livrables locaux |
 | B5 — Soutenance | 3 diapositives PDF, guide oral et source régénérable prêts ; pages inspectées | Intégrer au support collectif, répéter environ 3 min 30, relecture équipe et commit/push |
 
-**Résultat H2 :** Q4 contre Q1, davantage de commerces : prix ajusté −3,23 %, note −0,008 point sur 5 ; transport ferré plus proche : +0,79 % et −0,002 point. Les directions restent identiques avec contrôle des chambres. Association descriptive, sans causalité : H2 n'est pas soutenue comme affirmation générale. Le détail méthodologique, les effectifs et les figures sont dans le [notebook H2](notebooks/05_analyses/05b_services_h2.ipynb).
+**Résultat H2 :** Q4 contre Q1, davantage de commerces : prix ajusté −3,12 %, note −0,009 point sur 5 ; transport ferré plus proche : +0,79 % et −0,002 point. Les directions restent identiques avec contrôle des chambres. Association descriptive, sans causalité : H2 n'est pas soutenue comme affirmation générale. Le détail méthodologique, les effectifs et les figures sont dans le [notebook H2](notebooks/05_analyses/05b_services_h2.ipynb).
 
 Support B : [PDF de 3 diapositives](presentation/partie_b/partie_b_donnees_jointures_h2.pdf) ; [oral et passation](presentation/partie_b/oral_et_passation.md). Les sauvegardes de données restent locales, hors commit.
+
+**Correction 03b :** pharmacies 1 658 → 1 226, après normalisation des noms et traitement prudent des noms inconnus. Les 85 693 enregistrements POI ont des identifiants uniques ; l’unicité physique n’est pas garantie. Gold, H2 et scores clients recalculés ; nouveaux livrables à committer/pousser.
 
 ## Installation (chaque membre, une fois)
 
@@ -155,7 +159,24 @@ Toutes ces colonnes existent déjà dans `clean/annonces` : B les recopie telles
 
 **Jeudi 17 :** matin, diapositives (chacun ses diapositives dans le gabarit de D) ; après-midi, PDF et deux répétitions chronométrées (15 min). **Vendredi 18, 8 h :** dépôt du code et du PDF.
 
-**Ordre de passage (15 min) :** A, le client et le marché (3 min 30) → B, les données et l'architecture (3 min 30) → C, le score et les zones gagnantes (4 min) → D, démo, validation et limites (4 min).
+## Répartition orale validée - Simon, Amine, Yassine, Mehdi
+
+Les responsabilités de développement A/B/C/D restent inchangées. Ce déroulé remplace l'ancien ordre de passage et les anciennes attributions de diapositives. Détail et transitions : [déroulé oral](presentation/deroule_oral.md).
+
+| Ordre | Sujet | Intervenant | Durée |
+| --- | --- | --- | --- |
+| 1 | Introduction, problème, enjeux | Simon | 1 min 15 |
+| 2 | Choix des bases de données | Amine | 1 min 15 |
+| 3 | Pipeline, traitements, données gardées/écartées et problèmes rencontrés | Amine | 2 min |
+| 4 | Hypothèses H1 à H4 | Simon | 1 min 45 |
+| 5 | Scoring, densité, groupes et zones | Yassine | 2 min 30 |
+| 6 | Démonstration : statique et dynamique | Mehdi | 3 min |
+| 7 | Interprétation des résultats et raisons des recommandations | Mehdi | 1 min 45 |
+| 8 | Conclusion générale | Yassine | 1 min |
+
+**Total : 14 min 30 + 30 s de marge.** Temps par personne : Simon 3 min, Amine 3 min 15, Yassine 3 min 30, Mehdi 4 min 45.
+
+Les pages 1-2 du support B servent à Amine ; la page 3 (H2) est transmise à Mehdi pour l'interprétation. Les anciennes mentions de diapositives par rôle dans le planning initial ne définissent plus l'ordre oral.
 
 ## Règles de travail
 

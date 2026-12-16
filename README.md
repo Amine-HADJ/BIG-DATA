@@ -63,7 +63,7 @@ Le nombre de nuits louées sera une hypothèse saisie et affichée, pas une rés
 
 Une proximité avec S, assortie d’une tolérance configurable, sera plus utile qu’une égalité stricte. La possibilité d’un seuil minimal reste à arbitrer. Les critères de tri envisagés sont l’écart à S, la commission simulée, la compacité et la couverture des services.
 
-**Les prix observés portent actuellement le symbole `$`.** La conversion du texte en nombre ne convertit pas la devise. La devise doit être confirmée avant toute restitution monétaire ou agrégation avec d’autres montants.
+**Prix :** le [dictionnaire officiel Inside Airbnb](https://docs.google.com/spreadsheets/d/1iWCNJcSutYqpULSQHlNyGInUvHg2BoUGoNRIGa6Szc4/edit) indique une devise locale et précise que `$` est un artefact d’export : les prix parisiens sont en euros. H2 conserve un indice pour comparer les écarts relatifs ; ces prix restent des prix publiés, pas des montants encaissés.
 
 ## Données et provenance
 
@@ -275,12 +275,23 @@ Le contexte réglementaire et immobilier complète le score : secteur PLU encadr
 
 Les résultats sont comparés à des chiffres publics : nombre d’annonces (AirDNA, Ville de Paris, Apur), part des logements au-delà de 90 et 120 nuits (presse spécialisée), commissions des conciergeries (Xerfi, sites des acteurs). La stabilité du classement est testée en faisant varier les poids et le taux d’acceptation des commerces.
 
+## Soutenance - Répartition nominative
+
+[Déroulé et transitions](presentation/deroule_oral.md), pour **14 min 30 de contenu + 30 s de marge** :
+
+- **Simon :** introduction/problème/enjeux, puis hypothèses (3 min au total).
+- **Amine :** choix des bases, pipeline, traitements et difficultés (3 min 15).
+- **Yassine :** scoring, densité, groupes/zones, puis conclusion générale (3 min 30).
+- **Mehdi :** démonstration statique/dynamique, puis interprétation des zones recommandées (4 min 45).
+
+L'ordre exact alterne les intervenants : Simon → Amine → Simon → Yassine → Mehdi → Yassine. Les rôles techniques A/B/C/D restent distincts de cette répartition orale. Les pages 1-2 du support B reviennent à Amine ; H2 est interprétée par Mehdi.
+
 ## État du projet (16 décembre 2026)
 
 | Étape | Notebook | Responsable | État | Sortie |
 | --- | --- | --- | --- | --- |
 | Nettoyage des annonces | `03a` | A | fait | `clean/annonces` (68 161 logements, poussée) |
-| Nettoyage des points d'intérêt | `03b` | B | fait | `clean/points_interet` (85 490 lieux, poussée) |
+| Nettoyage des points d'intérêt | `03b` | B | fait | `clean/points_interet` (85 693 enregistrements après correction locale, à pousser) |
 | Nettoyage des transports | `03c` | B | fait | `clean/stations` (3 589 arrêts, poussée) |
 | Contexte et zones | `03d` | C | fait | `clean/zones` (80 quartiers + 1 690 cellules, poussée) |
 | Gold des logements | `04a` | B | fait, contrôlé | `gold/annonces_indicateurs` (poussée, avec transports ferrés, densité `nb_actifs_300m`, pharmacies et partenaires par type de commerce) |
@@ -298,13 +309,21 @@ Les résultats sont comparés à des chiffres publics : nombre d’annonces (Air
 - Valeurs manquantes : seulement celles héritées de A (notes absentes pour les 13 321 logements sans avis, 1 492 `beds`), plus 7 `iris_code` et 123 `zone_cellule_id` en bordure de Paris.
 - **Corrigé :** `nb_stations_400m` comptait aussi les arrêts de bus (médiane de 17 à 400 m). `04a` ajoute `nb_stations_ferrees_400m` (médiane 2) et `distance_station_ferree_m` (médiane 208 m, maximum 2,3 km), à utiliser pour la note d'accès. Les tables clean de B et le Gold des logements sont poussés, `build/` est retiré du dépôt.
 
+### Correction du rapprochement des pharmacies — 16 décembre 2026
+
+`03b` compare désormais des clés de noms spécifiques aux pharmacies : termes génériques retirés, accents/ponctuation et St/Saint harmonisés, libellés inconnus traités comme absents. Les noms affichés restent inchangés. Même catégorie + nom compatible : 30 m maximum ; nom inconnu : 10 m maximum et un seul candidat admissible. Les noms différents ne sont pas fusionnés automatiquement.
+
+**Impact :** 1 658 → **1 226 pharmacies** ; table POI finale **85 693 enregistrements**, dont les identifiants sont uniques. Ce total n'est pas un inventaire certifié d'établissements physiques : des doublons résiduels subsistent. La règle des noms inconnus est aussi plus prudente, ce qui peut conserver davantage de lignes dans d'autres catégories ; on ne cherche pas à forcer un total officiel.
+
+Contrôles : 10 variantes de noms, quatre paires réelles et sept cas de rapprochement (distance, catégorie, inconnu unique/ambigu). `03b`, `03c`, `03d`, `04a`, `04b`, H2 et `06a` ont été réexécutés. Les tables Clean/Gold, figures et supports B sont régénérés localement ; redémarrer Streamlit pour vider ses caches. La modification utilisateur de `03a` est conservée et n'a pas été exécutée ni modifiée par cette correction.
+
 ### H2 — Services proches, prix et note d'emplacement (B)
 
-[Notebook exécuté](notebooks/05_analyses/05b_services_h2.ipynb) : 27 069 logements actifs avec prix publié ; 25 470 conservés sur un support commun de 107 strates arrondissement × capacité (1 599 exclus faute de support). Quartiles calculés à l'intérieur des strates, mêmes poids de strates pour les quatre groupes ; prix géométrique en indice, car la devise reste à confirmer.
+[Notebook exécuté](notebooks/05_analyses/05b_services_h2.ipynb) : 27 069 logements actifs avec prix publié ; 25 470 conservés sur un support commun de 107 strates arrondissement × capacité (1 599 exclus faute de support). Quartiles calculés à l'intérieur des strates, mêmes poids de strates pour les quatre groupes ; prix géométrique en indice pour comparer les écarts relatifs.
 
 | Comparaison Q4 / Q1 | Prix ajusté | Note d'emplacement (points sur 5) | Sensibilité avec chambres : prix / note |
 | --- | ---: | ---: | --- |
-| Plus de commerces alimentaires et pharmacies à 300 m | −3,23 % | −0,008 | −2,84 % / −0,007 |
+| Plus de commerces alimentaires et pharmacies à 300 m | −3,12 % | −0,009 | −2,92 % / −0,008 |
 | Transport ferré plus proche | +0,79 % | −0,002 | +1,67 % / −0,004 |
 
 Le contrôle supplémentaire des chambres porte sur 22 380 annonces et 133 strates. **H2 n'est pas soutenue comme affirmation générale** : aucune prime systématique de prix et de note ne ressort de ces comparaisons. Il s'agit d'associations descriptives, sans effet causal ni conclusion de significativité ; la capacité n'est pas la surface et les autres caractéristiques ne sont pas toutes contrôlées.

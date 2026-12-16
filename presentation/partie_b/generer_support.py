@@ -61,6 +61,8 @@ def nombre(n): return f'{n:,}'.replace(',', ' ')
 def main():
     gold = pd.read_parquet(RACINE/'data/gold/annonces_indicateurs')
     assert gold.id.is_unique, 'Gold dupliqué : ne pas produire une présentation trompeuse.'
+    poi = pd.read_parquet(RACINE/'data/clean/points_interet')
+    assert poi.poi_id.is_unique, 'Points d’intérêt dupliqués : vérifier les anciens fichiers locaux.'
     valeurs, n_h2, n_strates = lire_h2()
     figures = []
     fig, ax = page('Données et pipeline Spark', 1)
@@ -68,7 +70,7 @@ def main():
     xs = [.065, .39, .715]
     sections = [
         ('RAW', 'Sources publiques', ['APUR : 60 845 locaux', 'OSM : 63 922 lieux', 'IDFM : 74 974 associations', 'arrêt-ligne']),
-        ('CLEAN', 'Nettoyer et harmoniser', ['85 490 lieux', '3 589 transports', 'APUR prioritaire', 'Doublons : nom + catégorie', '+ distance de 30 m']),
+        ('CLEAN', 'Nettoyer et harmoniser', [f'{nombre(len(poi))} enregistrements', '3 589 transports', 'APUR prioritaire', 'Doublons : nom + catégorie', '+ distance de 30 m']),
         ('GOLD', 'Enrichir les logements', [f'{nombre(len(gold))} appartements', f'{len(gold.columns)} colonnes', 'Services et transports proches', 'Quartier, IRIS et secteur PLU']),
     ]
     for x, (etape, titre, lignes) in zip(xs, sections):
@@ -78,7 +80,7 @@ def main():
     fleche(ax, (.285, .64), (.35, .64)); fleche(ax, (.61, .64), (.675, .64))
     ax.plot([.055, .945], [.205, .205], color='#DBE3EA')
     texte(ax, .065, .175, 'Contrôles : identifiants uniques, effectifs, types et relecture Parquet', 17, gras=True)
-    texte(ax, .065, .115, 'Partenaires potentiels, pas contractualisés. Les colonnes de A sont conservées.', 14, GRIS)
+    texte(ax, .065, .115, 'Rapprochement probabiliste : doublons résiduels possibles. Colonnes de A conservées.', 14, GRIS)
     figures.append(fig)
 
     fig, ax = page('Jointures spatiales par grille', 2)
