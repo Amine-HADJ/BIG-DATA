@@ -273,3 +273,61 @@ Le contexte réglementaire et immobilier complète le score : secteur PLU encadr
 ### Validation
 
 Les résultats sont comparés à des chiffres publics : nombre d’annonces (AirDNA, Ville de Paris, Apur), part des logements au-delà de 90 et 120 nuits (presse spécialisée), commissions des conciergeries (Xerfi, sites des acteurs). La stabilité du classement est testée en faisant varier les poids et le taux d’acceptation des commerces.
+
+## État du projet (mercredi 16 décembre, 11 h 30)
+
+| Rôle | Fait et poussé | Reste à faire |
+| --- | --- | --- |
+| **A — Marché Airbnb** | `03a` : `clean/annonces` (68 161 logements entiers, 35 colonnes, prix et revenus complétés, règle des 90 nuits, équipements, licences). `05a_marche_h1_h3` : H1 (prospects par arrondissement, carte), H3 (revenu perdu avec la règle) et H3 bis (évolution dans le temps à partir des dates d'avis). | Contrôler `gold/annonces_indicateurs` dès qu'elle arrive. |
+| **B — Points d'intérêt et voisinage** | `03b` (points d'intérêt) et `03c` (stations) exécutés. | Pousser `clean/points_interet` et `clean/stations` (`git add -f`), retirer `build/` du dépôt, écrire `04a` jusqu'à `gold/annonces_indicateurs`, H2. |
+| **C — Contexte et zones** | Grille commune de 250 m (`conciergerie.grille`), `03d` : DPE, DVF, INSEE et `clean/zones`. | Écrire `04b` jusqu'à `gold/zones` avec les piliers notés de 0 à 100, H4. |
+| **D — Application** | Carte interactive, filtres des logements, groupes de X logements avec revenu cible, taux d'acceptation des partenaires réglable. | Brancher les tables Gold, puis les poids du score dans l'application (étape 3). |
+
+Les tables Gold n'existent pas encore : c'est le point de passage obligé pour le score, la simulation des clients et l'application.
+
+## Score pondéré selon les préférences du client
+
+Le score n'est pas figé : il dépend de ce que veut le client (la conciergerie). Chaque zone (quartier ou cellule de 250 m) et chaque logement reçoivent une note de 0 à 100 sur chaque critère, puis :
+
+```
+score = Σ poids_i × note_i        avec Σ poids_i = 1
+```
+
+- **Les notes** sont stockées dans le Gold (`gold/zones`, `gold/annonces_indicateurs`) en **rang centile** (0 = pire zone de Paris, 100 = meilleure), pour que des critères d'unités différentes (euros, mètres, nombres de commerces) soient comparables.
+- **Les poids ne sont jamais stockés** dans le Gold : ils décrivent un client et sont appliqués au moment du calcul (notebook de simulation, puis application).
+- Le pilier partenaires est recalculé avec le taux d'acceptation choisi (`partenaires_possibles × taux`), comme dans l'application.
+
+| Critère (note de 0 à 100) | Calcul | Table |
+| --- | --- | --- |
+| Marché | logements actifs, part d'hôtes particuliers, revenu médian avec la règle des 90 nuits | `gold/zones` |
+| Partenaires | commerces éligibles × taux d'acceptation | `gold/zones` |
+| Accès | stations à moins de 400 m, distance à la station la plus proche | `gold/zones` |
+| Densité | logements actifs au km² | `gold/zones` |
+| Contexte (option) | rendement brut DVF, part de résidences secondaires, malus secteur PLU | `gold/zones` |
+
+### Feuille de route
+
+1. **Un client simulé.** On écrit ses préférences sous forme de poids et de filtres, on calcule le score de toutes les zones, puis on sort son top 5 des zones et ses 10 logements à contacter, avec une explication (quels critères font monter la zone).
+2. **Deux autres clients.** Mêmes données, poids différents : on montre que le classement change, et quelles zones restent en tête pour tous (zones robustes).
+3. **Si le temps le permet : le processus dynamique.** Les poids deviennent des curseurs dans l'application, le score et la carte se recalculent en direct.
+
+### Les trois clients simulés
+
+| Client | Besoin | Marché | Partenaires | Accès | Densité | Filtres |
+| --- | --- | --- | --- | --- | --- | --- |
+| **1. Conciergerie qui démarre** | beaucoup de particuliers à démarcher, des logements proches pour des tournées de ménage courtes | 0,35 | 0,15 | 0,15 | 0,35 | hôtes particuliers, logements actifs |
+| **2. Conciergerie haut de gamme** | revenus élevés, voyageurs exigeants, bien desservi | 0,45 | 0,10 | 0,30 | 0,15 | revenu avec règle des 90 nuits ≥ 2 500 € / mois, note ≥ 4,7 |
+| **3. Conciergerie sans agence** | remise des clés uniquement par des commerces partenaires ou l'arrivée autonome | 0,15 | 0,45 | 0,25 | 0,15 | arrivée autonome ou partenaire à moins de 300 m |
+
+Le taux d'acceptation des commerces reste à 10 % pour les trois clients ; un test de sensibilité (5 %, 10 %, 20 %) vérifie que le top 5 tient.
+
+## Nouvelle répartition des tâches (à partir de mercredi midi)
+
+| Rôle | Tâches | Fichiers | Pour quand |
+| --- | --- | --- | --- |
+| **A (Yassine)** — clients simulés | Écrire les 3 profils (poids + filtres) dans `src/conciergerie/clients.py` ; notebook `06a_simulation_clients` : score, top 5 des zones et 10 logements par client, figure de comparaison des classements, zones robustes ; test de sensibilité des poids et du taux. Slides : le client, le marché, les 3 clients. | `src/conciergerie/clients.py`, `notebooks/06_simulation/06a_simulation_clients.ipynb` | Étape 1 mercredi soir (sur un Gold provisoire si besoin), étapes 2 jeudi matin |
+| **B** — Gold des logements | Pousser `clean/points_interet` et `clean/stations`, terminer `04a` et `gold/annonces_indicateurs` (colonnes du contrat), H2 dans `05b`. Slides : architecture et jointure spatiale. | `04a`, `05b` | Gold mercredi 15 h, H2 jeudi matin |
+| **C** — Gold des zones | Terminer `04b` : `gold/zones` avec les notes de 0 à 100 par critère (sans les poids), `partenaires_possibles` brut ; H4 dans `05c`. Slides : score et contexte réglementaire. | `04b`, `05c` | Gold mercredi 17 h, H4 jeudi matin |
+| **D** — Application | Brancher `gold/annonces_indicateurs` et `gold/zones` ; ajouter un choix « client 1, 2, 3 » qui charge ses poids ; étape 3 : curseurs de poids et carte du score en direct. Slides : démonstration. | `app/` | Branchement jeudi matin, étape 3 jeudi après-midi |
+
+**Dépendances :** A peut commencer tout de suite avec `clean/zones` et `clean/annonces` (notes provisoires) et basculer sur le Gold dès qu'il arrive ; D a besoin des fonctions de A (`clients.py`) pour réutiliser exactement le même calcul de score.
