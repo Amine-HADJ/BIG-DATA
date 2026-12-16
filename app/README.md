@@ -2,7 +2,7 @@
 
 Ce document décrit comment l'application doit recommander des logements à une conciergerie : trois profils d'agence, leurs filtres, leurs poids et la construction des groupes.
 
-> **État : premier test statique en ligne** (page « Profils clients », `app/pages/1_Profils_clients.py`). [`clients.py`](../src/conciergerie/clients.py) l'implémente déjà (`noter_pandas` pour l'application, `noter_spark` pour le notebook `06a`) : l'application doit l'importer plutôt que recopier les poids. L'application actuelle a encore les anciens filtres et classe les groupes par compacité.
+> **État : version statique en ligne** (`app/app.py`) : profil touristique en lecture seule, classement par score (section « 2. CALCUL DES POIDS ET CLASSEMENT », qui appelle `clients.noter_pandas`) et un seul groupe (section « 3. MÉTHODE DE REGROUPEMENT », `former_groupe` : le centre et ses X − 1 voisins au meilleur score, sans revenu cible pour l'instant). Les versions avec curseurs sont gardées en local dans `app/_dynamique/`.
 
 ## Principe
 
