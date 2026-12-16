@@ -4,6 +4,7 @@ Objectif : filtrer les logements Airbnb de Paris selon le type de bien, les comm
 à proximité, puis proposer des groupes de X logements proches dont le revenu mensuel approche un montant S.
 Lancement depuis la racine du projet : streamlit run app/app.py
 
+Le taux d'acceptation des commerces partenaires est réglable (10 % par défaut).
 À venir : score des zones et top 5 (gold/zones).
 """
 
@@ -87,6 +88,14 @@ with st.sidebar:
     rayon_commerces = st.slider("Rayon commerces (m)", 100, 1000, 300, step=50)
     commerces_min = st.number_input("Nombre minimum de commerces", 0, 500, 0)
 
+    st.header("Commerces partenaires")
+    taux_partenaires = st.slider("Commerces qui acceptent de devenir partenaires (%)", 1, 50, 10,
+                                 help="Hypothèse : part des boulangeries, supérettes, tabacs, cordonniers… "
+                                      "qui accepteraient de garder des clés.") / 100
+    rayon_partenaires = st.slider("Rayon partenaires (m)", 100, 1000, 300, step=50)
+    partenaires_min = st.number_input("Partenaires attendus (minimum)", 0.0, 20.0, 0.0, step=0.5,
+                                      help="Commerces éligibles dans le rayon × taux d'acceptation.")
+
     st.header("Transports à proximité")
     rayon_stations = st.slider("Rayon transports (m)", 100, 1500, 400, step=50)
     stations_min = st.number_input("Nombre minimum de stations", 0, 20, 0)
@@ -134,7 +143,11 @@ selection = logements[masque].copy()
 selection["revenu_mois"] = (selection.revenu_an_90_nuits if regle_90 else selection.revenu_an) / 12
 selection["nb_commerces"] = compter_autour(selection, commerces_choisis, rayon_commerces)
 selection["nb_stations"] = compter_autour(selection, stations, rayon_stations)
-selection = selection[(selection.nb_commerces >= commerces_min) & (selection.nb_stations >= stations_min)]
+# Partenaires attendus = commerces éligibles (clés) dans le rayon × taux d'acceptation choisi
+selection["partenaires_attendus"] = compter_autour(
+    selection, commerces[commerces.codact.isin(CODES_CLES)], rayon_partenaires) * taux_partenaires
+selection = selection[(selection.nb_commerces >= commerces_min) & (selection.nb_stations >= stations_min)
+                      & (selection.partenaires_attendus >= partenaires_min)]
 
 
 # --- Groupes --------------------------------------------------------------------------------------------------
@@ -147,7 +160,10 @@ groupes, total_proche = chercher_groupes(selection, nb_logements, rayon_groupe,
                                          revenu_cible if viser_revenu else None, tolerance / 100)
 
 # --- Indicateurs ----------------------------------------------------------------------------------------------
-colonnes = st.columns(3)
+colonnes = st.columns(4)
+colonnes[3].metric(f"Partenaires attendus à {rayon_partenaires} m (médiane)",
+                   "–" if selection.empty else f"{selection.partenaires_attendus.median():.1f}".replace(".", ","),
+                   help=f"Avec {taux_partenaires:.0%} d'acceptation.".replace("%", " %"))
 colonnes[0].metric("Logements trouvés", nombre(len(selection)))
 colonnes[1].metric("Prix médian par nuit", nombre(selection.prix_nuit.median(), " €"))
 colonnes[2].metric("Revenu mensuel médian estimé", nombre(selection.revenu_mois.median(), " €"))
@@ -222,6 +238,7 @@ def details_logement(l):
         f"Parking sur place : {l.parking}",
         "Note : " + ("non renseignée" if pd.isna(l.note) else f"{l.note:.2f} / 5".replace(".", ",")),
         f"Commerces à {rayon_commerces} m : {l.nb_commerces} · Stations à {rayon_stations} m : {l.nb_stations}",
+        f"Partenaires attendus à {rayon_partenaires} m : {l.partenaires_attendus:.1f}".replace(".", ","),
     ])
 
 
@@ -264,7 +281,7 @@ def tableau_logements(df, colonnes_en_plus=()):
     df = df.assign(lien="https://www.airbnb.fr/rooms/" + df.id)
     st.dataframe(
         df[["lien", "quartier", "chambres", "lits", "voyageurs", "prix_nuit", "revenu_mois", *colonnes_en_plus,
-            "nuits_an", "parking", "note", "nb_commerces", "nb_stations"]],
+            "nuits_an", "parking", "note", "nb_commerces", "nb_stations", "partenaires_attendus"]],
         hide_index=True,
         column_config={
             "lien": st.column_config.LinkColumn("Annonce", display_text="Ouvrir"),
@@ -275,6 +292,8 @@ def tableau_logements(df, colonnes_en_plus=()):
             "distance_ancrage_m": st.column_config.NumberColumn("Distance au centre", format="%.0f m"),
             "nuits_an": "Nuits estimées / an", "parking": "Parking", "note": "Note",
             "nb_commerces": f"Commerces à {rayon_commerces} m", "nb_stations": f"Stations à {rayon_stations} m",
+            "partenaires_attendus": st.column_config.NumberColumn(f"Partenaires attendus à {rayon_partenaires} m",
+                                                                  format="%.1f"),
         })
 
 

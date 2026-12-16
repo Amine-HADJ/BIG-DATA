@@ -121,6 +121,8 @@ Toutes ces colonnes existent déjà dans `clean/annonces` : B les recopie telles
 **`gold/zones`** — une ligne par zone (`type_zone` = `quartier` ou `cellule_250m`)
 `zone_id, type_zone, nom, latitude, longitude, surface_km2, logements_actifs, prospects, revenu_total, revenu_total_90_nuits, commission_20, commission_25, partenaires_possibles, partenaires_attendus, distance_station_mediane_m, densite_km2, pct_dpe_f_g, prix_m2_median, rendement_brut, pct_residences_secondaires, part_secteur_plu, score_marche, score_partenaires, score_acces, score_densite, score_opportunite`
 
+**Taux d'acceptation des partenaires :** `partenaires_attendus` et `score_partenaires` de `gold/zones` sont calculés à 10 % dans les notebooks. L'application les recalcule à partir de `partenaires_possibles` (et, par logement, des commerces éligibles dans le rayon) avec le taux choisi par l'utilisateur : le taux n'est jamais figé dans le Gold.
+
 **`clean/points_interet`** — une ligne par lieu
 `poi_id, source, nom, categorie, partenaire_possible, service_partenaire, horaires, latitude, longitude, cellule_id`
 
